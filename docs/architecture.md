@@ -38,8 +38,10 @@ and the record ID where applicable. Reusing a link for a contest or language
 scope clears its previous paint before any lookup for the new destination.
 Lentille's problem recommendations supply their own difficulties. The coloring
 observer stays active across in-document navigation, while each route cancels
-its abandoned queued lookups. Returning to a visible tab rescans with locally
-available difficulty data.
+its abandoned queued lookups. Coloring retains the current page's native
+difficulties until the route or viewer changes. The five-minute expiry still
+applies to values reused across pages and to supplemental lookups. Returning to
+a visible tab rescans with locally available difficulty data.
 
 Problem coloring, problem hover cards, and IDE samples share a single
 same-origin lookup scheduler and reuse fields from Lentille page responses.
@@ -173,6 +175,8 @@ endings. Leaving the IDE removes its batch controls and restores the native inpu
 layout.
 The IDE test tabs switch with Left and Right Arrow, Home, and End. Sample
 buttons report their expanded state and toggle details with Enter or Space.
+Result badges display the confirmed verdict as text and use a shared shape and
+consistent colors for each outcome, including inline compilation errors.
 Preparation hints announce the outcome and keep the toolbar control focusable
 while activation is temporarily unavailable. A replacement toolbar keeps the
 current hint through its original deadline.

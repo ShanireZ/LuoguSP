@@ -16,6 +16,15 @@ export const PID_PATTERN = /^[A-Za-z0-9_]+$/;
 export const isScopedProblemUrl = (url) =>
   Boolean(url?.searchParams.get("contestId") || url?.searchParams.get("lang"));
 
+export function problemScopeParams(url) {
+  const params = new URLSearchParams();
+  for (const field of ["contestId", "lang"]) {
+    const value = url?.searchParams.get(field);
+    if (value) params.set(field, value);
+  }
+  return params;
+}
+
 export function anchorShowsPid(anchor, pid) {
   const first = anchor.firstElementChild;
   if (

@@ -1,4 +1,4 @@
-import { isScopedProblemUrl, PID_PATTERN } from "./identity.js";
+import { isScopedProblemUrl, PID_PATTERN, problemScopeParams } from "./identity.js";
 import { collectDifficultyBatches } from "./lentille-harvest.js";
 import { recordRouteId, validDifficulty } from "./native-difficulty-source.js";
 
@@ -75,14 +75,7 @@ export function createProblemData({
   let viewerAt = -Infinity;
   const isFresh = (at, currentTime) => currentTime - at < ttlMs;
 
-  const scope = (url, viewer) => {
-    const params = new URLSearchParams();
-    for (const field of ["contestId", "lang"]) {
-      const value = url?.searchParams.get(field);
-      if (value) params.set(field, value);
-    }
-    return { viewer, params };
-  };
+  const scope = (url, viewer) => ({ viewer, params: problemScopeParams(url) });
   const viewer = () => {
     const uid = observedViewer ?? legacyViewer();
     const changed = uid !== (effectiveViewer ?? uid);
@@ -146,7 +139,8 @@ export function createProblemData({
     if (!context) return null;
     const key = keyOf(pid, context);
     const observation = selectedDifficulty(key);
-    return { key, difficulty: observation?.value, at: observation?.at, order: observation?.order };
+    return { key, scope: context.params?.toString(), difficulty: observation?.value,
+      at: observation?.at, order: observation?.order };
   };
   const subscribeDifficulty = (listener) => {
     difficultyListeners.add(listener);

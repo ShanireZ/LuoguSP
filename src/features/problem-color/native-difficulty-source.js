@@ -1,4 +1,4 @@
-import { PID_PATTERN, isScopedProblemUrl } from "./identity.js";
+import { PID_PATTERN, problemScopeParams } from "./identity.js";
 import { DIFFICULTY_TIERS } from "../../core/luogu-difficulty.js";
 import { asLentillePage, collectDifficultyBatches, readLentillePage } from "./lentille-harvest.js";
 import { readJsonXhr } from "../../browser/luogu-get-response.js";
@@ -36,14 +36,14 @@ function recordSnapshot(page, url) {
 }
 
 // Only keep public pid/difficulty pairs, never the rest of a page response.
-function snapshot(data, at, order) {
+function snapshot(data, url, at, order) {
   const problems = collectDifficultyBatches(data).flatMap((batch) =>
     batch.problems().filter((problem) =>
       typeof problem?.pid === "string" && PID_PATTERN.test(problem.pid) &&
       validDifficulty(problem.difficulty),
     ).map(({ pid, difficulty }) => ({ pid, difficulty })),
   );
-  return { problems, at, order };
+  return { problems, at, order, href: url.href, scope: problemScopeParams(url).toString() };
 }
 
 // Luogu's current Lentille router uses Axios/XHR and consumes the response in
@@ -77,6 +77,20 @@ export function createNativeDifficultySource({
   };
   const initialUrl = sameOriginUrl(document.URL, origin);
   const initialAt = now();
+  let pageHref = initialUrl?.href;
+  let firstVisit = true;
+  let activePage, pendingPage;
+  const clearPage = () => { activePage = pendingPage = undefined; };
+  // A navigation response can arrive before Luogu updates the address bar.
+  const syncPage = () => {
+    const href = document.URL.split("#", 1)[0];
+    if (href === pageHref) return;
+    pageHref = href;
+    firstVisit = false;
+    activePage = pendingPage?.href === href && now() - pendingPage.at < 300_000
+      ? pendingPage : undefined;
+    pendingPage = undefined;
+  };
   const acceptPage = (page, url, at, order = 0) => {
     // Requests can start in the same millisecond. Order a claimed viewer by
     // its request, and keep unlabeled replies issued before an account switch out.
@@ -89,21 +103,25 @@ export function createNativeDifficultySource({
       viewer = next;
       viewerStart = order;
       initial = initialRecord = latest = null;
+      clearPage();
       recordPages.clear();
     }
     return true;
   };
   const harvest = (received) => {
+    syncPage();
     const page = readLentillePage(document);
     if (page !== initialPage) {
       initialPage = page;
       initial = initialRecord = null;
       if (page && initialUrl && acceptPage(page, initialUrl, initialAt)) {
-        if (!isScopedProblemUrl(initialUrl)) initial = snapshot(page.data, initialAt, 0);
+        const batch = snapshot(page.data, initialUrl, initialAt, 0);
+        if (!batch.scope) initial = batch;
+        if (firstVisit && !activePage?.order) activePage = batch;
         initialRecord = recordSnapshot(page, initialUrl);
       }
     }
-    return { viewer, batches: [initial, latest, received].filter(Boolean) };
+    return { viewer, page: activePage, batches: [initial, latest, received].filter(Boolean) };
   };
   const recordDifficulty = (path, id, pid) => {
     const record = recordPages.get(path) || initialRecord;
@@ -182,9 +200,17 @@ export function createNativeDifficultySource({
             const page = asLentillePage(readJsonXhr(xhr, url.href));
             const previousViewer = viewer;
             if (!page || !acceptPage(page, url, request.at, request.order)) return;
-            const batch = isScopedProblemUrl(url) ? null : snapshot(page.data, request.at, request.order);
+            syncPage();
+            const observed = snapshot(page.data, url, request.at, request.order);
+            const batch = observed.scope ? null : observed;
             const record = recordSnapshot(page, url);
             let updated = previousViewer !== viewer;
+            if (observed.href === pageHref) {
+              if (!activePage || observed.order > activePage.order) {
+                activePage = observed;
+                updated = true;
+              }
+            } else if (!pendingPage || observed.order > pendingPage.order) pendingPage = observed;
             if (batch?.problems.length) {
               // A late batch can still contain a newer value for an individual PID.
               if (!latest || batch.order > latest.order) latest = batch;
@@ -251,5 +277,5 @@ export function createNativeDifficultySource({
       }
     };
   };
-  return Object.freeze({ harvest, subscribe, recordDifficulty });
+  return Object.freeze({ harvest, subscribe, recordDifficulty, clearPage });
 }

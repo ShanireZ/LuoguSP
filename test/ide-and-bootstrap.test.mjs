@@ -57,7 +57,7 @@ test("IDE output takes its baseline at acknowledgement and ignores pre-acknowled
   resultPill.replaceWith(newPill);
   readParts().textarea.value = "27";
   assert.deepEqual(await output.wait(), {
-    kind: "result", verdict: "AC", pillStyle: "", detail: "", output: "27",
+    kind: "result", verdict: "AC", detail: "", output: "27",
   });
   assert.equal(clock.timers.size, 0);
 });

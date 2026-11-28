@@ -42,6 +42,7 @@ export function createBrowserProblemResources() {
     trackPage: data.trackPage,
     prepareOtherGet: userInfo.prepare,
   });
+  data.subscribeViewer(native.clearPage);
   let stop;
   const observer = Object.freeze({
     id: "problem-data-observer",

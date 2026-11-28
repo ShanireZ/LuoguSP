@@ -4728,6 +4728,34 @@ async function ideFixture(t, submitReply = (route, index) =>
   return { page, requests, submitted, firstSubmit: submit.promise };
 }
 
+test("IDE verdict badges keep distinct colors and one shape with native class or inline styling", async (t) => {
+  const { page } = await ideFixture(t);
+  await page.addStyleTag({ content: '#output .native-ok { color: green; }' });
+  await page.locator(".luogusp-ide-batch-btn").click();
+  for (const [index, verdict] of ["AC", "WA"].entries()) {
+    await page.waitForFunction((count) => window.ideAcknowledged === count, index + 1);
+    await page.evaluate((result) => {
+      window.finishSample(result);
+      const native = document.querySelector("#output .actions span:not(.run-result)");
+      if (result === "AC") native.classList.add("native-ok");
+      else native.style.cssText = "color: green; padding: 24px; border-radius: 0";
+    }, verdict);
+  }
+  await page.getByText("1/2 通过 · 1 WA", { exact: true }).waitFor();
+  const badges = await page.locator(".luogusp-ide-pill").evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return { label: node.textContent, color: style.color.match(/\d+/g).map(Number),
+      radius: style.borderRadius, height: node.getBoundingClientRect().height };
+  }));
+  const [accepted, wrong] = badges;
+  assert.deepEqual(badges.map(({ label }) => label), ["AC", "WA"]);
+  assert.ok(accepted.color[1] > accepted.color[0] && accepted.color[1] > accepted.color[2], JSON.stringify(accepted));
+  assert.ok(wrong.color[0] > wrong.color[1] && wrong.color[0] > wrong.color[2], JSON.stringify(wrong));
+  assert.equal(accepted.height, wrong.height);
+  assert.equal(accepted.radius, wrong.radius);
+  assert.notEqual(wrong.radius, "0px");
+});
+
 for (const [state, control] of [
   ["submitting", '<a class="run" disabled="true">运行</a>'],
   ["queued", '<span class="run run-status">队列中...</span>'],
@@ -5284,6 +5312,8 @@ test("IDE reports a fast inline compile failure and can test again", async (t) =
   await page.waitForFunction(() => !document.querySelector(".luogusp-ide-batch-btn").disabled,
     null, { timeout: 7000 });
   assert.equal(await page.locator(".luogusp-ide-summary").textContent(), "0/2 通过 · 2 CE");
+  assert.deepEqual(await page.locator(".luogusp-ide-pill").evaluateAll(nodes =>
+    nodes.map(node => getComputedStyle(node).color)), ["rgb(128, 82, 15)", "rgb(128, 82, 15)"]);
   const first = page.locator(".luogusp-ide-row").first();
   assert.ok(await first.getByText(log, { exact: true }).isVisible());
   assert.deepEqual(submitted.map(body => body.input), ["first"]);
@@ -5549,6 +5579,66 @@ for (const queued of [true, false]) {
     assert.equal(await inlineColor(preview.locator(".luogusp-hc-title span")), expected);
     assert.equal(await inlineColor(pid), expected, "page PID should match the shared preview difficulty");
     assert.equal(requests.filter(request => request.path === "/problem/P1000").length, 1);
+  });
+}
+
+for (const source of ["embedded", "navigated", "scoped"]) {
+  test(`problem coloring keeps ${source} page difficulty after the fetch cache expires`, async (t) => {
+    const scope = source === "scoped" ? "?contestId=123&lang=en" : "";
+    const link = `<a href="/problem/P1000${scope}"><span class="pid">P1000</span></a>`;
+    const list = { problems: { result: [problem] } };
+    const fromNavigation = source === "navigated";
+    const { page, requests } = await fixture(t, {
+      path: scope ? `/problem/P1000${scope}` : "/problem/list?page=1", useClock: true,
+      html: fixtureHtml(fromNavigation ? "" : link, fromNavigation ? {} : scope ? { problem } : list),
+      reply(route, url) {
+        if (url.pathname === "/problem/list" && url.search === "?page=2")
+          return route.fulfill({ json: { user: viewer, data: list } });
+        if (url.pathname === "/training/5") return route.fulfill({ json: { user: viewer, data: {
+          training: { problems: [{ pid: "P1001", difficulty: 4 }] },
+        } } });
+        if (/^\/problem\/P\d+$/.test(url.pathname))
+          return route.fulfill({ json: { user: viewer, data: { problem: { difficulty: 4 } } } });
+      },
+    });
+    if (fromNavigation) await page.evaluate((markup) => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "/problem/list?page=2");
+      xhr.onloadend = () => {
+        if (xhr.status !== 200) return reject(new Error(`HTTP ${xhr.status}`));
+        history.pushState({}, "", "/problem/list?page=2");
+        document.querySelector("main").innerHTML = markup;
+        resolve();
+      };
+      xhr.send();
+    }), link);
+    if (fromNavigation) await page.evaluate(() => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "/training/5");
+      xhr.onloadend = () => xhr.status === 200 ? resolve() : reject(new Error(`HTTP ${xhr.status}`));
+      xhr.send();
+    }));
+    const colors = () => page.locator('main .pid').evaluateAll(nodes => nodes.map(node => node.style.color));
+    const orange = "rgb(243, 156, 17)";
+    assert.deepEqual(await colors(), [orange]);
+    await page.clock.fastForward(300_001);
+    const missingResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/problem/P9999");
+    await page.locator("main").evaluate((main, markup) => main.insertAdjacentHTML("beforeend", markup),
+      link + '<a href="/problem/P9999"><span class="pid">P9999</span></a>');
+    await page.clock.runFor(350);
+    await (await missingResponse).finished();
+    const detailPaths = () => requests.filter(({ type, path }) => type === "fetch" && /^\/problem\/P\d+$/.test(path)).map(({ path }) => path);
+    assert.deepEqual(detailPaths(), ["/problem/P9999"]);
+    assert.deepEqual((await colors()).slice(0, 2), [orange, orange]);
+
+    const departedResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/problem/P1000");
+    await page.locator("main").evaluate((main, markup) => {
+      history.pushState({}, "", "/problem/list?page=3");
+      main.innerHTML = markup;
+    }, link);
+    await page.clock.runFor(300);
+    await (await departedResponse).finished();
+    assert.deepEqual(detailPaths(), ["/problem/P9999", "/problem/P1000"]);
   });
 }
 

@@ -14,10 +14,15 @@ import {
   sameIdeCompilerSettings,
   watchIdeCompilerSettings,
 } from "./run-configuration.js";
-import { IDE_BATCH_STYLE } from "./style.js";
+import { IDE_BATCH_STYLE, IDE_VERDICT_COLOR } from "./style.js";
 import { observeIdeOutput } from "./output-observer.js";
 import { installIdeSubmitObserver } from "./submit-observer.js";
 import { createIdeButton, createIdeTabControls } from "./tab-controls.js";
+
+function setIdeBadge(badge, label) {
+  badge.textContent = label;
+  badge.style.color = IDE_VERDICT_COLOR[label] || "";
+}
 
 export function createIdeBatchFeature({ storage, problemData }) {
   const SELECTORS = {
@@ -43,7 +48,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
   // 洛谷新版題目頁（columba）IDE 模式（#ide）下，逐組驅動題面範例的原生「執行」，
   // 洛谷以 rid 配對推送結果，輸出面板未公開這個識別碼。
   // 同一份文件中，只在沒有未確認的執行時才啟動下一個範例。
-  // 錨點與配色均來自 2026-07 洛谷 columba IDE 的真實頁面觀測。
+  // 逐次確認原生判定，結果徽章使用 LuoguSP 的樣式。
   // ============================================================
   function ideToolbarByTitle(title, root = document) {
     for (const tb of root.querySelectorAll(SELECTORS.ideToolbar)) {
@@ -232,11 +237,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
   function applyIdeResult(i, r, sample) {
     const p = ideRowParts(i);
     if (!p) return;
-    p.pill.textContent = r.verdict;
-    p.pill.setAttribute(
-      "style",
-      r.pillStyle || "background-color:#3d3d3d;border-color:#333;color:#fff;",
-    );
+    setIdeBadge(p.pill, r.verdict);
     p.detail.innerHTML = "";
     p.detail.classList.remove("luogusp-ide-log");
     if (r.verdict === "CE") {
@@ -321,7 +322,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
       rs.forEach((r, i) => {
         if (r) return;
         const p = ideRowParts(i);
-        if (p) p.pill.textContent = "未测";
+        if (p) setIdeBadge(p.pill, "未测");
       });
     }
     IDE_VIEW.summaryEl.textContent = text;
@@ -485,24 +486,18 @@ export function createIdeBatchFeature({ storage, problemData }) {
     });
   }
 
-  const IDE_PILL_WAIT =
-    "background-color:#bfbfbf;border-color:#b3b3b3;color:#fff;";
-  const IDE_PILL_RUN =
-    "background-color:#3498db;border-color:#2f89c5;color:#fff;";
   function renderIdeRows(samples) {
     const rowsEl = IDE_VIEW.rowsEl;
     if (!rowsEl) return;
     rowsEl.innerHTML = samples
       .map(
-        (s, i) => `
-      <div class="luogusp-ide-row" data-idx="${i}">
-        <button type="button" class="luogusp-ide-rowhead" aria-expanded="false" aria-controls="luogusp-ide-detail-${i}">
-          <span class="luogusp-ide-chev" aria-hidden="true">▶</span>样例 #${i + 1}
-          <span class="luogusp-ide-meta"></span>
-          <span class="luogusp-ide-pill" style="${IDE_PILL_WAIT}">等待</span>
-        </button>
-        <div class="luogusp-ide-detail" id="luogusp-ide-detail-${i}"></div>
-      </div>`,
+        (_, i) => `<div class="luogusp-ide-row" data-idx="${i}">
+<button type="button" class="luogusp-ide-rowhead" aria-expanded="false" aria-controls="luogusp-ide-detail-${i}">
+  <span class="luogusp-ide-chev" aria-hidden="true">▶</span>样例 #${i + 1}
+  <span class="luogusp-ide-meta"></span>
+  <span class="luogusp-ide-pill">等待</span>
+</button>
+<div class="luogusp-ide-detail" id="luogusp-ide-detail-${i}"></div></div>`,
       )
       .join("");
     rowsEl.querySelectorAll(".luogusp-ide-rowhead").forEach((h) => {
@@ -513,9 +508,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
     });
   }
   function ideRowParts(i) {
-    const row =
-      IDE_VIEW.rowsEl &&
-      IDE_VIEW.rowsEl.querySelector(`.luogusp-ide-row[data-idx="${i}"]`);
+    const row = IDE_VIEW.rowsEl?.querySelector(`.luogusp-ide-row[data-idx="${i}"]`);
     if (!row) return null;
     return {
       row,
@@ -717,10 +710,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
     },
     setRunning: (_context, index) => {
       const parts = ideRowParts(index);
-      if (parts) {
-        parts.pill.setAttribute("style", IDE_PILL_RUN);
-        parts.pill.textContent = "运行中";
-      }
+      if (parts) setIdeBadge(parts.pill, "运行中");
       expandIdeRow(index);
     },
     setStopping: (sampleRunning) => {

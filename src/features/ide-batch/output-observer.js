@@ -49,7 +49,6 @@ export function observeIdeOutput({
     finish({
       kind: "result",
       verdict,
-      pillStyle: parts.pill.getAttribute("style") || "",
       detail: parts.rr?.textContent.trim() || "",
       output,
     });

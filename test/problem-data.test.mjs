@@ -22,7 +22,7 @@ test("first explicit viewer confirmation keeps the legacy viewer's cache and pen
   reply.resolve(JSON.stringify({ user: { uid: 42 }, data: { problem: { pid: "P1002", difficulty: 4 } } }));
 
   assert.equal((await pending)?.data.problem.difficulty, 4);
-  assert.deepEqual(data.peekDifficulty(problem.pid), { key, difficulty: 1, at: 7, order: undefined });
+  assert.deepEqual(data.peekDifficulty(problem.pid), { key, scope: undefined, difficulty: 1, at: 7, order: undefined });
 });
 
 test("native record lists break timestamp ties by request order", () => {

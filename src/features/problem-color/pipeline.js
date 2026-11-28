@@ -30,7 +30,7 @@ export function createProblemPipeline(config) {
   if (typeof colorForDifficulty !== "function")
     throw new TypeError("Problem Pipeline requires a color adapter");
 
-  // 兩種快取都從資料的觀測時間起算 5 分鐘；讀取不續期，不輪詢伺服器。
+  // 供跨頁使用的快取從觀測時間起算；當頁的原生資料留到離頁。
   // colors = 最多 1000 條查詢結果，按寫入順序淘汰。
   // ★harvested 與它分開：整批資料是本頁自帶的 payload，不是請求結果，條數由頁面決定。
   //   曾經兩者共用一個 1000 條的 LRU——練習頁一次收 1363 題，後來的直接把先收的擠掉，
@@ -39,6 +39,7 @@ export function createProblemPipeline(config) {
   const harvested = new Map();
   const harvestedLists = new WeakSet();
   const painted = new WeakMap();
+  let page, pageColors;
   let harvestViewer;
   let coloringAnchors = new WeakMap();
   let mounted = false;
@@ -73,18 +74,25 @@ export function createProblemPipeline(config) {
   // A newly received native value replaces an older query result, and vice versa.
   // Record tiers with ambiguous historical numbering are filtered before this point.
   const knownColor = ({ pid, scoped }, shared) => {
-    const native = scoped ? null : fresh(harvested, pid);
+    const current = page?.scope === (shared?.scope ?? "") ? pageColors.get(pid) : null;
+    const recent = scoped ? null : fresh(harvested, pid);
+    const native = current && !isLater(recent, current) ? current : recent;
     const fetched = !scoped && requestsReady ? fresh(colors, shared?.key ?? pid) : null;
     const local = native && !isLater(fetched, native) ? native : fetched;
     return validDifficulty(shared?.difficulty) && !isLater(local, shared)
       ? colorForDifficulty(shared.difficulty) : local?.color;
   };
   const harvest = (received) => {
-    const { viewer, batches = [] } = difficultySource.harvest?.(received) ?? {};
+    const { viewer, page: activePage, batches = [] } = difficultySource.harvest?.(received) ?? {};
     if (viewer !== harvestViewer) {
       harvestViewer = viewer;
       harvested.clear();
       colors.clear();
+    }
+    if (page !== activePage) {
+      page = activePage;
+      pageColors = new Map(page?.problems.map(({ pid, difficulty }) =>
+        [pid, { at: page.at, order: page.order, color: colorForDifficulty(difficulty) }]));
     }
     for (const { problems, at: observedAt, order } of batches) {
       if (harvestedLists.has(problems)) continue;
