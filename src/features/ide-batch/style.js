@@ -1,3 +1,5 @@
+import { LAPIS_4 } from "../../core/luogu-difficulty.js";
+
 export const IDE_BATCH_STYLE = `
 .luogusp-ide-tabbar{display:flex;gap:20px;padding:0 12px;border-bottom:1px solid #e8e8e8;flex:none}
 .luogusp-ide-tab,.luogusp-ide-rowhead{appearance:none;background:transparent;border:0;color:inherit;font:inherit}
@@ -40,16 +42,17 @@ export const IDE_BATCH_STYLE = `
   .luogusp-ide-chev,.luogusp-ide-panel .copy-button{transition:none}
 }
 `;
-const FAILURE_COLOR = "#a62a2a";
-const WARNING_COLOR = "#80520f";
+// Luogu RecordStatus tokens resolved against the Columba light palette.
+const LIMIT_COLOR = "#052242";
 export const IDE_VERDICT_COLOR = {
   __proto__: null,
-  AC: "#24612d",
-  WA: FAILURE_COLOR,
-  RE: FAILURE_COLOR,
-  OLE: FAILURE_COLOR,
-  CE: WARNING_COLOR,
-  TLE: WARNING_COLOR,
-  MLE: WARNING_COLOR,
-  运行中: "#205f91",
+  AC: "#52c41a",
+  WA: "#e74c3c",
+  RE: "#9d3dcf",
+  CE: "#fadb14",
+  TLE: LIMIT_COLOR,
+  MLE: LIMIT_COLOR,
+  OLE: LIMIT_COLOR,
+  UKE: LAPIS_4,
+  运行中: "#3498db",
 };

@@ -21,7 +21,9 @@ import { createIdeButton, createIdeTabControls } from "./tab-controls.js";
 
 function setIdeBadge(badge, label) {
   badge.textContent = label;
-  badge.style.color = IDE_VERDICT_COLOR[label] || "";
+  const color = IDE_VERDICT_COLOR[label] || "";
+  badge.style.borderColor = color;
+  badge.style.color = color && `color-mix(in srgb,${color},#000)`;
 }
 
 export function createIdeBatchFeature({ storage, problemData }) {
@@ -491,7 +493,7 @@ export function createIdeBatchFeature({ storage, problemData }) {
     if (!rowsEl) return;
     rowsEl.innerHTML = samples
       .map(
-        (_, i) => `<div class="luogusp-ide-row" data-idx="${i}">
+        (_, i) => `<div class="luogusp-ide-row">
 <button type="button" class="luogusp-ide-rowhead" aria-expanded="false" aria-controls="luogusp-ide-detail-${i}">
   <span class="luogusp-ide-chev" aria-hidden="true">▶</span>样例 #${i + 1}
   <span class="luogusp-ide-meta"></span>
@@ -500,15 +502,14 @@ export function createIdeBatchFeature({ storage, problemData }) {
 <div class="luogusp-ide-detail" id="luogusp-ide-detail-${i}"></div></div>`,
       )
       .join("");
-    rowsEl.querySelectorAll(".luogusp-ide-rowhead").forEach((h) => {
-      h.addEventListener("click", () => {
-        const row = h.parentElement;
-        expandIdeRow(row.classList.contains("open") ? -1 : Number(row.dataset.idx));
+    rowsEl.querySelectorAll(".luogusp-ide-rowhead").forEach((button, index) => {
+      button.addEventListener("click", () => {
+        expandIdeRow(button.parentElement.classList.contains("open") ? -1 : index);
       });
     });
   }
   function ideRowParts(i) {
-    const row = IDE_VIEW.rowsEl?.querySelector(`.luogusp-ide-row[data-idx="${i}"]`);
+    const row = IDE_VIEW.rowsEl?.children[i];
     if (!row) return null;
     return {
       row,

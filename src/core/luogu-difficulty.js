@@ -40,6 +40,9 @@ export const DIFFICULTY_COLOR_NAMES = Object.freeze([
   "lapis-4",
 ]);
 
+// 洛谷 IDE 的 UKE 判定與最高難度使用同一個色名。
+export const LAPIS_4 = "#0e1d69";
+
 // 上面那些色名在洛谷 `:root` 上的**計算值**，2026-08-14 實測。
 // ★ 第 5 檔（`cyan-3` `#13c2c2`）與第 8 檔（`lapis-4` `#0e1d69`）是 2.14.1 修正的兩檔；
 //   改之前分別是 `#14b8a6`（Tailwind teal-500）與 `#0f172a`（Tailwind slate-900），
@@ -54,7 +57,7 @@ export const DIFFICULTY_COLORS = Object.freeze([
   "#13c2c2",
   "#3498db",
   "#9d3dcf",
-  "#0e1d69",
+  LAPIS_4,
 ]);
 
 export const DIFFICULTY_TIERS = DIFFICULTY_NAMES.length;

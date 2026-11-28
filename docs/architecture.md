@@ -175,8 +175,9 @@ endings. Leaving the IDE removes its batch controls and restores the native inpu
 layout.
 The IDE test tabs switch with Left and Right Arrow, Home, and End. Sample
 buttons report their expanded state and toggle details with Enter or Space.
-Result badges display the confirmed verdict as text and use a shared shape and
-consistent colors for each outcome, including inline compilation errors.
+Result badges display the confirmed verdict as text and outline it in the
+Columba light palette color assigned by Luogu's `RecordStatus` configuration.
+The text uses a darker shade of that color for contrast on white. [Luogu configuration](https://www.luogu.com.cn/_lfe/config)
 Preparation hints announce the outcome and keep the toolbar control focusable
 while activation is temporarily unavailable. A replacement toolbar keeps the
 current hint through its original deadline.

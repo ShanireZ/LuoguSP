@@ -76,11 +76,9 @@ const collectSourceFiles = (dir, out = []) => {
 
 // ★★★ 結構守衛：難度色表只許有一份。
 //
-// 判據挑的是**難度獨有**的兩個色 —— `cyan-3` 與 `lapis-4` 在洛谷其它映射裡都不出現
-// （使用者等級色、CCF/XCPC 等級色都用不到它們），所以任何第二份難度表必然帶著這兩個值，
-// 而任何正當的 CSS 強調色都不會同時帶上它們。用全部 9 個色去掃會誤傷：
-// `#3498db` / `#52c41a` 這些是好幾個 style.js 正當在用的強調色。
-test("难度独有的两个色值在 src 下只出现在唯一那份表里", () => {
+// 只檢查 cyan-3 與 lapis-4 的色值定義。IDE 的 UKE 也用 lapis-4，
+// 透過共用常數讀取，避免把色值抄進第二張表。
+test("cyan-3 和 lapis-4 的色值只在主表定义", () => {
   const files = collectSourceFiles(resolve(root, "src"));
   // 掃查器先自證：它必須真的讀到了一堆檔案，而且真的能在已知那份表上命中。
   assert.ok(files.length > 50, `只扫到 ${files.length} 个文件，扫查器可能瞎了`);

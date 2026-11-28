@@ -4728,33 +4728,39 @@ async function ideFixture(t, submitReply = (route, index) =>
   return { page, requests, submitted, firstSubmit: submit.promise };
 }
 
-test("IDE verdict badges keep distinct colors and one shape with native class or inline styling", async (t) => {
-  const { page } = await ideFixture(t);
-  await page.addStyleTag({ content: '#output .native-ok { color: green; }' });
-  await page.locator(".luogusp-ide-batch-btn").click();
-  for (const [index, verdict] of ["AC", "WA"].entries()) {
-    await page.waitForFunction((count) => window.ideAcknowledged === count, index + 1);
-    await page.evaluate((result) => {
-      window.finishSample(result);
-      const native = document.querySelector("#output .actions span:not(.run-result)");
-      if (result === "AC") native.classList.add("native-ok");
-      else native.style.cssText = "color: green; padding: 24px; border-radius: 0";
-    }, verdict);
-  }
-  await page.getByText("1/2 通过 · 1 WA", { exact: true }).waitFor();
-  const badges = await page.locator(".luogusp-ide-pill").evaluateAll(nodes => nodes.map(node => {
-    const style = getComputedStyle(node);
-    return { label: node.textContent, color: style.color.match(/\d+/g).map(Number),
-      radius: style.borderRadius, height: node.getBoundingClientRect().height };
-  }));
-  const [accepted, wrong] = badges;
-  assert.deepEqual(badges.map(({ label }) => label), ["AC", "WA"]);
-  assert.ok(accepted.color[1] > accepted.color[0] && accepted.color[1] > accepted.color[2], JSON.stringify(accepted));
-  assert.ok(wrong.color[0] > wrong.color[1] && wrong.color[0] > wrong.color[2], JSON.stringify(wrong));
-  assert.equal(accepted.height, wrong.height);
-  assert.equal(accepted.radius, wrong.radius);
-  assert.notEqual(wrong.radius, "0px");
-});
+for (const [verdicts, borders] of [
+  [["AC", "WA"], ["rgb(82, 196, 26)", "rgb(231, 76, 60)"]],
+  [["RE", "TLE"], ["rgb(157, 61, 207)", "rgb(5, 34, 66)"]],
+  [["MLE", "OLE"], ["rgb(5, 34, 66)", "rgb(5, 34, 66)"]],
+  [["UKE", "WA"], ["rgb(14, 29, 105)", "rgb(231, 76, 60)"]],
+]) {
+  test(`IDE verdict badges use Luogu's palette and consistent shape for ${verdicts.join(" and ")}`, async (t) => {
+    const { page } = await ideFixture(t);
+    await page.addStyleTag({ content: '#output .native-verdict { color: green; }' });
+    const batch = page.locator(".luogusp-ide-batch-btn");
+    await batch.click();
+    for (const [index, verdict] of verdicts.entries()) {
+      await page.waitForFunction((count) => window.ideAcknowledged === count, index + 1);
+      await page.evaluate(({ verdict, index }) => {
+        window.finishSample(verdict);
+        const native = document.querySelector("#output .actions span:not(.run-result)");
+        if (index === 0) native.classList.add("native-verdict");
+        else native.style.cssText = "color: green; padding: 24px; border-radius: 0";
+      }, { verdict, index });
+    }
+    await page.waitForFunction(() => !document.querySelector(".luogusp-ide-batch-btn").disabled);
+    const badges = await page.locator(".luogusp-ide-pill").evaluateAll(nodes => nodes.map(node => {
+      const style = getComputedStyle(node);
+      return { label: node.textContent, border: style.borderTopColor,
+        radius: style.borderRadius, height: node.getBoundingClientRect().height };
+    }));
+    assert.deepEqual(badges.map(({ label }) => label), verdicts);
+    assert.deepEqual(badges.map(({ border }) => border), borders);
+    assert.equal(badges[0].height, badges[1].height);
+    assert.equal(badges[0].radius, badges[1].radius);
+    assert.notEqual(badges[1].radius, "0px");
+  });
+}
 
 for (const [state, control] of [
   ["submitting", '<a class="run" disabled="true">运行</a>'],
@@ -5313,7 +5319,7 @@ test("IDE reports a fast inline compile failure and can test again", async (t) =
     null, { timeout: 7000 });
   assert.equal(await page.locator(".luogusp-ide-summary").textContent(), "0/2 通过 · 2 CE");
   assert.deepEqual(await page.locator(".luogusp-ide-pill").evaluateAll(nodes =>
-    nodes.map(node => getComputedStyle(node).color)), ["rgb(128, 82, 15)", "rgb(128, 82, 15)"]);
+    nodes.map(node => getComputedStyle(node).borderTopColor)), ["rgb(250, 219, 20)", "rgb(250, 219, 20)"]);
   const first = page.locator(".luogusp-ide-row").first();
   assert.ok(await first.getByText(log, { exact: true }).isVisible());
   assert.deepEqual(submitted.map(body => body.input), ["first"]);
