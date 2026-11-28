@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 3,
+  "release": "2.14.12",
+  "loaderApiVersion": 1,
+  "generatedAt": "2026-11-28T05:26:43.204Z",
+  "origin": "https://luogusp.round1.cc",
+  "compat": {
+    "earlyGate": {
+      "path": "releases/2.14.12/compat/early-gate.62777254a1b49d51.js",
+      "bytes": 3194,
+      "sha256": "62777254a1b49d518e457a1028625049f7274ad037c214acf63a393749341fc4",
+      "sri": "sha256-YndyVKG0nVGORXoQKGJQSfcnStA3whSs9jo5N0k0H8Q="
+    },
+    "runtime": {
+      "path": "releases/2.14.12/compat/runtime.277e2d1debf3cabd.js",
+      "bytes": 116746,
+      "sha256": "277e2d1debf3cabde9ab75e9b357d7eccdbd9a44ecf4c91766d898f8b3a9699e",
+      "sri": "sha256-J34tHevzyr3pq3Xps1fX7M29mkTs9MkXZtiY+LOpaZ4="
+    }
+  },
+  "optionalBundles": {
+    "markdownRenderer": {
+      "apiVersion": 1,
+      "path": "releases/2.14.12/render/markdown-renderer.717e59016afeef33.js",
+      "bytes": 425594,
+      "gzipBytes": 132060,
+      "sha256": "717e59016afeef33d68bdc52c66c7ab94568b785600615939bf9e32ec3ab1e45",
+      "sri": "sha256-cX5ZAWr+7zPWi9xSxmx6uUVot4VgBhWTm/njLsOrHkU=",
+      "dependencies": {
+        "katex": "0.18.2",
+        "marked": "18.0.7",
+        "dompurify": "3.4.17",
+        "highlight.js": "11.11.1"
+      }
+    },
+    "restrictedContent": {
+      "apiVersion": 1,
+      "path": "releases/2.14.12/feature/restricted-content.320f63360a238378.js",
+      "bytes": 48423,
+      "gzipBytes": 18324,
+      "sha256": "320f63360a2383785499c4952335eefbf30f82eb7f033992b3d5759a4f1904cc",
+      "sri": "sha256-Mg9jNgojg3hUmcSVIzXu+/MPgut/AzmSs9V1mk8ZBMw="
+    },
+    "hoverCard": {
+      "apiVersion": 1,
+      "path": "releases/2.14.12/feature/hover-card.af8b45121d83d44a.js",
+      "bytes": 39989,
+      "gzipBytes": 15540,
+      "sha256": "af8b45121d83d44af0e4bf69ba9b68c3b2a9084b98cebd5d7f2b2b86fc271b10",
+      "sri": "sha256-r4tFEh2D1Erw5L9puptow7KpCEuYzr1dfysrhvwnGxA="
+    }
+  },
+  "esm": {
+    "enabled": false,
+    "status": "canary",
+    "entries": {
+      "canary-loader": "releases/2.14.12/esm/canary-loader-BTLX3PLI.js",
+      "early-gate-api": "releases/2.14.12/esm/early-gate-api-WR4SWPVS.js",
+      "app-core": "releases/2.14.12/esm/app-core-C4FMFT4A.js",
+      "settings": "releases/2.14.12/esm/settings-CD7RIR2F.js",
+      "problem-color": "releases/2.14.12/esm/problem-color-CQIQ3GT5.js",
+      "hidden-intro": "releases/2.14.12/esm/hidden-intro-PTWENLYX.js",
+      "ide-batch": "releases/2.14.12/esm/ide-batch-C3J4V4OR.js",
+      "restricted-content": "releases/2.14.12/esm/restricted-content-XVK36D37.js"
+    }
+  },
+  "files": {
+    "releases/2.14.12/compat/early-gate.62777254a1b49d51.js": {
+      "path": "releases/2.14.12/compat/early-gate.62777254a1b49d51.js",
+      "bytes": 3194,
+      "sha256": "62777254a1b49d518e457a1028625049f7274ad037c214acf63a393749341fc4",
+      "sri": "sha256-YndyVKG0nVGORXoQKGJQSfcnStA3whSs9jo5N0k0H8Q="
+    },
+    "releases/2.14.12/compat/runtime.277e2d1debf3cabd.js": {
+      "path": "releases/2.14.12/compat/runtime.277e2d1debf3cabd.js",
+      "bytes": 116746,
+      "sha256": "277e2d1debf3cabde9ab75e9b357d7eccdbd9a44ecf4c91766d898f8b3a9699e",
+      "sri": "sha256-J34tHevzyr3pq3Xps1fX7M29mkTs9MkXZtiY+LOpaZ4="
+    },
+    "releases/2.14.12/render/markdown-renderer.717e59016afeef33.js": {
+      "path": "releases/2.14.12/render/markdown-renderer.717e59016afeef33.js",
+      "bytes": 425594,
+      "sha256": "717e59016afeef33d68bdc52c66c7ab94568b785600615939bf9e32ec3ab1e45",
+      "sri": "sha256-cX5ZAWr+7zPWi9xSxmx6uUVot4VgBhWTm/njLsOrHkU="
+    },
+    "releases/2.14.12/feature/restricted-content.320f63360a238378.js": {
+      "path": "releases/2.14.12/feature/restricted-content.320f63360a238378.js",
+      "bytes": 48423,
+      "sha256": "320f63360a2383785499c4952335eefbf30f82eb7f033992b3d5759a4f1904cc",
+      "sri": "sha256-Mg9jNgojg3hUmcSVIzXu+/MPgut/AzmSs9V1mk8ZBMw="
+    },
+    "releases/2.14.12/feature/hover-card.af8b45121d83d44a.js": {
+      "path": "releases/2.14.12/feature/hover-card.af8b45121d83d44a.js",
+      "bytes": 39989,
+      "sha256": "af8b45121d83d44af0e4bf69ba9b68c3b2a9084b98cebd5d7f2b2b86fc271b10",
+      "sri": "sha256-r4tFEh2D1Erw5L9puptow7KpCEuYzr1dfysrhvwnGxA="
+    },
+    "releases/2.14.12/esm/canary-loader-BTLX3PLI.js": {
+      "path": "releases/2.14.12/esm/canary-loader-BTLX3PLI.js",
+      "bytes": 173,
+      "sha256": "b9279332f7a9ae376535bc4a2170496a787ff3e8a9e77171681a614cf7ec43ed",
+      "sri": "sha256-uSeTMveprjdlNbxKIXBJanh/8+ip53FxaBphTPfsQ+0="
+    },
+    "releases/2.14.12/esm/early-gate-api-WR4SWPVS.js": {
+      "path": "releases/2.14.12/esm/early-gate-api-WR4SWPVS.js",
+      "bytes": 2382,
+      "sha256": "70786aab982efbff5c9cbe8e3109500107dc43eee88cd8060117a44dd16f2dba",
+      "sri": "sha256-cHhqq5gu+/9cnL6OMQlQAQfcQ+7ojNgGARekTdFvLbo="
+    },
+    "releases/2.14.12/esm/app-core-C4FMFT4A.js": {
+      "path": "releases/2.14.12/esm/app-core-C4FMFT4A.js",
+      "bytes": 3795,
+      "sha256": "935215c4ece10e630b5158f933709d79779540850c3cefca2d52acab81265c84",
+      "sri": "sha256-k1IVxOzhDmMLUVj5M3CdeXeVQIUMPO/KLVKsq4EmXIQ="
+    },
+    "releases/2.14.12/esm/settings-CD7RIR2F.js": {
+      "path": "releases/2.14.12/esm/settings-CD7RIR2F.js",
+      "bytes": 9575,
+      "sha256": "07d40e6aa1ddb8339923e12fbd32456113fa1b41c9bf11c6436e3fee074a726f",
+      "sri": "sha256-B9QOaqHduDOZI+EvvTJFYRP6G0HJvxHGQ24/7gdKcm8="
+    },
+    "releases/2.14.12/esm/problem-color-CQIQ3GT5.js": {
+      "path": "releases/2.14.12/esm/problem-color-CQIQ3GT5.js",
+      "bytes": 27133,
+      "sha256": "11ea49c3930d8272b56591f1fceeef12a06fd18978834fdd99f5be4d25d59767",
+      "sri": "sha256-EepJw5MNgnK1ZZHx/O7vEqBv0Yl4g0/dmfW+TSXVl2c="
+    },
+    "releases/2.14.12/esm/hidden-intro-PTWENLYX.js": {
+      "path": "releases/2.14.12/esm/hidden-intro-PTWENLYX.js",
+      "bytes": 24213,
+      "sha256": "ba5e0403efe58e53703cea5cc1ab2d95ce12a291dca5ee15e56f1df5dfee0ac9",
+      "sri": "sha256-ul4EA+/ljlNwPOpcwastlc4SopHcpe4V5W8d9d/uCsk="
+    },
+    "releases/2.14.12/esm/chunks/chunk-WFSUDTKV.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-WFSUDTKV.js",
+      "bytes": 3920,
+      "sha256": "1fc8be58f33138442d809731eec3ba4d5b1412fba8f8735fed950a8092519e95",
+      "sri": "sha256-H8i+WPMxOEQtgJcx7sO6TVsUEvuo+HNf7ZUKgJJRnpU="
+    },
+    "releases/2.14.12/esm/ide-batch-C3J4V4OR.js": {
+      "path": "releases/2.14.12/esm/ide-batch-C3J4V4OR.js",
+      "bytes": 30592,
+      "sha256": "970e4af65cd9682f59436d540373af43f3c526abd0afa780a161b9f7e75ee2e7",
+      "sri": "sha256-lw5K9lzZaC9ZQ21UA3OvQ/PFJqvQr6eAoWG59+de4uc="
+    },
+    "releases/2.14.12/esm/chunks/chunk-YDFAO2GN.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-YDFAO2GN.js",
+      "bytes": 479,
+      "sha256": "cc7835ecf8f36b490ae6c755cb8f001c56a0afdd21067e2a397464604bc8ef08",
+      "sri": "sha256-zHg17Pjza0kK5sdVy48AHFagr90hBn4qOXRkYEvI7wg="
+    },
+    "releases/2.14.12/esm/chunks/chunk-JLHUXS2Q.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-JLHUXS2Q.js",
+      "bytes": 530,
+      "sha256": "bd2ec013cc7c093b488e6f0f3732d1fa9aecebad2dd5cb4ed979daf38aef1fae",
+      "sri": "sha256-vS7AE8x8CTtIjm8PNzLR+prs660t1ctO2Xna84rvH64="
+    },
+    "releases/2.14.12/esm/chunks/chunk-BWGC46OZ.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-BWGC46OZ.js",
+      "bytes": 1721,
+      "sha256": "301be7d9fc136032a4aece88b7451615db89dfcc9ae7bd39c9405c28ce901b5c",
+      "sri": "sha256-MBvn2fwTYDKkrs6It0UWFduJ38ya5705yUBcKM6QG1w="
+    },
+    "releases/2.14.12/esm/restricted-content-XVK36D37.js": {
+      "path": "releases/2.14.12/esm/restricted-content-XVK36D37.js",
+      "bytes": 47085,
+      "sha256": "000593dac90c8b991c304c4aae883143d874377782c8c9c191bcfd9987460c10",
+      "sri": "sha256-AAWT2skMi5kcMExKrogxQ9h0N3eCyMnBkbz9mYdGDBA="
+    },
+    "releases/2.14.12/esm/chunks/chunk-5RV5L3CC.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-5RV5L3CC.js",
+      "bytes": 1102,
+      "sha256": "5085f8aa7d3af97e214644d127d6f1cbbc3635c685ed0f4bfcc4fd83b4138a16",
+      "sri": "sha256-UIX4qn06+X4hRkTRJ9bxy7w2NcaF7Q9L/MT9g7QTihY="
+    },
+    "releases/2.14.12/esm/chunks/chunk-UVQVFSRF.js": {
+      "path": "releases/2.14.12/esm/chunks/chunk-UVQVFSRF.js",
+      "bytes": 402,
+      "sha256": "996f8b0eeb87c77a5dcfa70c52f43c66f1b3d944ed3187eea6b5fe54b0012405",
+      "sri": "sha256-mW+LDuuHx3pdz6cMUvQ8ZvGz2UTtMYfuprX+VLABJAU="
+    }
+  }
+}

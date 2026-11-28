@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "channel": "canary",
-  "release": "2.14.11",
-  "manifestPath": "releases/2.14.11/manifest.20b2ee8703dc215b.json",
-  "manifestSha256": "20b2ee8703dc215bfe83a3d79b1114f5b980bf8cf339ffd47acdd94cc3912584",
+  "release": "2.14.12",
+  "manifestPath": "releases/2.14.12/manifest.8bb577c9b509b76d.json",
+  "manifestSha256": "8bb577c9b509b76d683d200c9993f829bb9f8c1c7bbc720225e3aab2d28805d7",
   "origin": "https://luogusp.round1.cc",
-  "updatedAt": "2026-11-21T01:34:23.063Z"
+  "updatedAt": "2026-11-28T05:26:43.205Z"
 }

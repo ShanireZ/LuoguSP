@@ -1,38 +1,38 @@
 {
-  "checkedAt": "2026-11-21T01:36:42.267Z",
+  "checkedAt": "2026-11-28T05:31:02.627Z",
   "status": "passed",
-  "browser": "Playwright + 系统 chrome 157.0.8103.79",
+  "browser": "Playwright + 系统 chrome 158.0.8127.37",
   "generatedBy": "pnpm qa:browser (scripts/qa/browser-qa.mjs)",
-  "sourceCommit": "94c095d67593614334f580966297832ee097cf26",
+  "sourceCommit": "ef4741334b8eecdbb2c47ddcdd51fc53fab18c19",
   "worktreeIncluded": true,
-  "release": "2.14.11",
+  "release": "2.14.12",
   "requireUrls": [
-    "https://luogusp.round1.cc/releases/2.14.11/compat/early-gate.e37f046e4d37d000.js#sha256=e37f046e4d37d0003a62c29b9961cf2c1401a311a9d6c2b21da0af560db52939",
-    "https://luogusp.round1.cc/releases/2.14.11/compat/runtime.7cad45c92b2981ae.js#sha256=7cad45c92b2981ae225cbacaf49c1ed5c3b9c322060746d615c7a0b45f197f68"
+    "https://luogusp.round1.cc/releases/2.14.12/compat/early-gate.62777254a1b49d51.js#sha256=62777254a1b49d518e457a1028625049f7274ad037c214acf63a393749341fc4",
+    "https://luogusp.round1.cc/releases/2.14.12/compat/runtime.277e2d1debf3cabd.js#sha256=277e2d1debf3cabde9ab75e9b357d7eccdbd9a44ecf4c91766d898f8b3a9699e"
   ],
-  "artifactSha256": "75c50432d07783b5a545635b9dc376f5ee971dc4bb50ac6e5f964a5805b7cf6d",
-  "behaviorSha256": "75a99337dc244eff97d57620b1c4540b893819d3786b49828884b94fd0a46dd1",
+  "artifactSha256": "6b751e1938bdf95564200c849a90713e70451554b85b045deab6cbf7a4f5f331",
+  "behaviorSha256": "3ce61fe76d8902dd4121f77ad40b53e6a8890e401558275a20b7ce5a308acb59",
   "behaviorSha256Note": "只把 @description 那一行抹成占位符，其余（含 @require/@match/@grant/@connect/@run-at/@sandbox 与脚本体）全部参与。",
   "startupMeasurements": [
     {
       "iteration": 1,
-      "ms": 3.400000000372529
+      "ms": 2.899999998509884
     },
     {
       "iteration": 2,
-      "ms": 3.400000000372529
+      "ms": 3.100000001490116
     },
     {
       "iteration": 3,
-      "ms": 2.199999999254942
+      "ms": 11.100000001490116
     },
     {
       "iteration": 4,
-      "ms": 2.300000000745058
+      "ms": 2.899999998509884
     },
     {
       "iteration": 5,
-      "ms": 2.199999999254942
+      "ms": 2.5
     }
   ],
   "console": {

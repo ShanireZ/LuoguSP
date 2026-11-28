@@ -1,83 +1,83 @@
 {
-  "generatedAt": "2026-11-21T01:36:52.031Z",
+  "generatedAt": "2026-11-28T05:31:03.318Z",
   "artifact": {
-    "sha256": "75c50432d07783b5a545635b9dc376f5ee971dc4bb50ac6e5f964a5805b7cf6d",
-    "behaviorSha256": "75a99337dc244eff97d57620b1c4540b893819d3786b49828884b94fd0a46dd1",
-    "bytes": 1394,
-    "gzipBytes": 828,
+    "sha256": "6b751e1938bdf95564200c849a90713e70451554b85b045deab6cbf7a4f5f331",
+    "behaviorSha256": "3ce61fe76d8902dd4121f77ad40b53e6a8890e401558275a20b7ce5a308acb59",
+    "bytes": 1382,
+    "gzipBytes": 816,
     "lines": 21,
-    "parseMedianMs": 0.001300000000000523
+    "parseMedianMs": 0.0024999999999977263
   },
   "browserQa": {
     "status": "passed",
-    "checkedAt": "2026-11-21T01:36:42.267Z",
-    "artifactSha256": "75c50432d07783b5a545635b9dc376f5ee971dc4bb50ac6e5f964a5805b7cf6d",
-    "behaviorSha256": "75a99337dc244eff97d57620b1c4540b893819d3786b49828884b94fd0a46dd1",
-    "maxStartupMs": 3.400000000372529,
+    "checkedAt": "2026-11-28T05:31:02.627Z",
+    "artifactSha256": "6b751e1938bdf95564200c849a90713e70451554b85b045deab6cbf7a4f5f331",
+    "behaviorSha256": "3ce61fe76d8902dd4121f77ad40b53e6a8890e401558275a20b7ce5a308acb59",
+    "maxStartupMs": 11.100000001490116,
     "luoguSpConsoleErrorCount": 0,
     "failures": []
   },
   "startupRequires": {
     "count": 2,
-    "totalBytes": 119967,
-    "totalGzipBytes": 43577,
+    "totalBytes": 119940,
+    "totalGzipBytes": 43835,
     "resources": [
       {
-        "url": "https://luogusp.round1.cc/releases/2.14.11/compat/early-gate.e37f046e4d37d000.js#sha256=e37f046e4d37d0003a62c29b9961cf2c1401a311a9d6c2b21da0af560db52939",
-        "bytes": 3192,
-        "gzipBytes": 1565,
-        "sha256": "e37f046e4d37d0003a62c29b9961cf2c1401a311a9d6c2b21da0af560db52939"
+        "url": "https://luogusp.round1.cc/releases/2.14.12/compat/early-gate.62777254a1b49d51.js#sha256=62777254a1b49d518e457a1028625049f7274ad037c214acf63a393749341fc4",
+        "bytes": 3194,
+        "gzipBytes": 1567,
+        "sha256": "62777254a1b49d518e457a1028625049f7274ad037c214acf63a393749341fc4"
       },
       {
-        "url": "https://luogusp.round1.cc/releases/2.14.11/compat/runtime.7cad45c92b2981ae.js#sha256=7cad45c92b2981ae225cbacaf49c1ed5c3b9c322060746d615c7a0b45f197f68",
-        "bytes": 116775,
-        "gzipBytes": 42012,
-        "sha256": "7cad45c92b2981ae225cbacaf49c1ed5c3b9c322060746d615c7a0b45f197f68"
+        "url": "https://luogusp.round1.cc/releases/2.14.12/compat/runtime.277e2d1debf3cabd.js#sha256=277e2d1debf3cabde9ab75e9b357d7eccdbd9a44ecf4c91766d898f8b3a9699e",
+        "bytes": 116746,
+        "gzipBytes": 42268,
+        "sha256": "277e2d1debf3cabde9ab75e9b357d7eccdbd9a44ecf4c91766d898f8b3a9699e"
       }
     ],
     "measuredOnline": true
   },
   "optionalRestrictedContent": {
-    "url": "https://luogusp.round1.cc/releases/2.14.11/feature/restricted-content.88029908d69c21e4.js",
-    "bytes": 51135,
-    "gzipBytes": 19119,
-    "sha256": "88029908d69c21e41b1cd1ea82bb96efede043750ba8553ad130d6323f8e0b03",
+    "url": "https://luogusp.round1.cc/releases/2.14.12/feature/restricted-content.320f63360a238378.js",
+    "bytes": 48423,
+    "gzipBytes": 18324,
+    "sha256": "320f63360a2383785499c4952335eefbf30f82eb7f033992b3d5759a4f1904cc",
     "apiVersion": 1,
-    "declaredGzipBytes": 19119
+    "declaredGzipBytes": 18324
   },
   "optionalHoverCard": {
-    "url": "https://luogusp.round1.cc/releases/2.14.11/feature/hover-card.a7769670ba78e547.js",
-    "bytes": 39983,
-    "gzipBytes": 15528,
-    "sha256": "a7769670ba78e547d0b0d8edc051536cad014b3db3515e954964fc5e4aa62bc9",
+    "url": "https://luogusp.round1.cc/releases/2.14.12/feature/hover-card.af8b45121d83d44a.js",
+    "bytes": 39989,
+    "gzipBytes": 15540,
+    "sha256": "af8b45121d83d44af0e4bf69ba9b68c3b2a9084b98cebd5d7f2b2b86fc271b10",
     "apiVersion": 1,
-    "declaredGzipBytes": 15528
+    "declaredGzipBytes": 15540
   },
   "canaryOptionalBundles": {
-    "release": "2.14.11",
+    "release": "2.14.12",
     "bundles": {
       "markdownRenderer": {
-        "url": "https://luogusp.round1.cc/releases/2.14.11/render/markdown-renderer.717e59016afeef33.js",
+        "url": "https://luogusp.round1.cc/releases/2.14.12/render/markdown-renderer.717e59016afeef33.js",
         "bytes": 425594,
         "gzipBytes": 132060,
         "sha256": "717e59016afeef33d68bdc52c66c7ab94568b785600615939bf9e32ec3ab1e45"
       },
       "restrictedContent": {
-        "url": "https://luogusp.round1.cc/releases/2.14.11/feature/restricted-content.88029908d69c21e4.js",
-        "bytes": 51135,
-        "gzipBytes": 19119,
-        "sha256": "88029908d69c21e41b1cd1ea82bb96efede043750ba8553ad130d6323f8e0b03"
+        "url": "https://luogusp.round1.cc/releases/2.14.12/feature/restricted-content.320f63360a238378.js",
+        "bytes": 48423,
+        "gzipBytes": 18324,
+        "sha256": "320f63360a2383785499c4952335eefbf30f82eb7f033992b3d5759a4f1904cc"
       },
       "hoverCard": {
-        "url": "https://luogusp.round1.cc/releases/2.14.11/feature/hover-card.a7769670ba78e547.js",
-        "bytes": 39983,
-        "gzipBytes": 15528,
-        "sha256": "a7769670ba78e547d0b0d8edc051536cad014b3db3515e954964fc5e4aa62bc9"
+        "url": "https://luogusp.round1.cc/releases/2.14.12/feature/hover-card.af8b45121d83d44a.js",
+        "bytes": 39989,
+        "gzipBytes": 15540,
+        "sha256": "af8b45121d83d44af0e4bf69ba9b68c3b2a9084b98cebd5d7f2b2b86fc271b10"
       }
     }
   },
   "optionalRenderer": {
-    "url": "https://luogusp.round1.cc/releases/2.14.11/render/markdown-renderer.717e59016afeef33.js",
+    "url": "https://luogusp.round1.cc/releases/2.14.12/render/markdown-renderer.717e59016afeef33.js",
     "bytes": 425594,
     "gzipBytes": 132060,
     "sha256": "717e59016afeef33d68bdc52c66c7ab94568b785600615939bf9e32ec3ab1e45",
@@ -93,7 +93,7 @@
   },
   "architecture": {
     "createAppLines": 139,
-    "maxFeatureFileLines": 837,
+    "maxFeatureFileLines": 828,
     "coreBrowserGlobalReferences": [],
     "featureDirectories": {
       "hidden-intro": {
@@ -114,27 +114,27 @@
       },
       "ide-batch": {
         "files": 10,
-        "bytes": 62583,
-        "lines": 1656,
-        "nonBlankLines": 1599,
-        "functions": 166,
-        "branchPoints": 469
+        "bytes": 62299,
+        "lines": 1661,
+        "nonBlankLines": 1602,
+        "functions": 167,
+        "branchPoints": 468
       },
       "problem-color": {
         "files": 7,
-        "bytes": 56553,
-        "lines": 1394,
-        "nonBlankLines": 1339,
-        "functions": 166,
-        "branchPoints": 529
+        "bytes": 58209,
+        "lines": 1431,
+        "nonBlankLines": 1375,
+        "functions": 170,
+        "branchPoints": 544
       },
       "restricted-content": {
-        "files": 27,
-        "bytes": 127506,
-        "lines": 3197,
-        "nonBlankLines": 3029,
-        "functions": 366,
-        "branchPoints": 941
+        "files": 26,
+        "bytes": 120796,
+        "lines": 3034,
+        "nonBlankLines": 2869,
+        "functions": 351,
+        "branchPoints": 905
       },
       "settings": {
         "files": 2,
@@ -165,11 +165,11 @@
     },
     {
       "path": "src/bootstrap/restricted-early-gate.js",
-      "bytes": 3782,
+      "bytes": 3849,
       "lines": 106,
       "nonBlankLines": 101,
       "functions": 11,
-      "branchPoints": 17
+      "branchPoints": 16
     },
     {
       "path": "src/bootstrap/run-app.js",
@@ -205,9 +205,9 @@
     },
     {
       "path": "src/browser/luogu-problem-resources.js",
-      "bytes": 2309,
-      "lines": 59,
-      "nonBlankLines": 57,
+      "bytes": 2351,
+      "lines": 60,
+      "nonBlankLines": 58,
       "functions": 6,
       "branchPoints": 10
     },
@@ -285,7 +285,7 @@
     },
     {
       "path": "src/cdn/restricted-content-bundle.js",
-      "bytes": 670,
+      "bytes": 658,
       "lines": 12,
       "nonBlankLines": 10,
       "functions": 0,
@@ -325,9 +325,9 @@
     },
     {
       "path": "src/core/luogu-difficulty.js",
-      "bytes": 2668,
-      "lines": 61,
-      "nonBlankLines": 57,
+      "bytes": 2769,
+      "lines": 64,
+      "nonBlankLines": 59,
       "functions": 0,
       "branchPoints": 0
     },
@@ -493,19 +493,19 @@
     },
     {
       "path": "src/features/ide-batch/feature.js",
-      "bytes": 31761,
-      "lines": 837,
-      "nonBlankLines": 813,
-      "functions": 83,
+      "bytes": 31419,
+      "lines": 828,
+      "nonBlankLines": 803,
+      "functions": 84,
       "branchPoints": 214
     },
     {
       "path": "src/features/ide-batch/output-observer.js",
-      "bytes": 2582,
-      "lines": 84,
-      "nonBlankLines": 81,
+      "bytes": 2525,
+      "lines": 83,
+      "nonBlankLines": 80,
       "functions": 9,
-      "branchPoints": 30
+      "branchPoints": 29
     },
     {
       "path": "src/features/ide-batch/result-view.js",
@@ -533,9 +533,9 @@
     },
     {
       "path": "src/features/ide-batch/style.js",
-      "bytes": 3840,
-      "lines": 44,
-      "nonBlankLines": 43,
+      "bytes": 3955,
+      "lines": 59,
+      "nonBlankLines": 57,
       "functions": 0,
       "branchPoints": 0
     },
@@ -573,11 +573,11 @@
     },
     {
       "path": "src/features/problem-color/identity.js",
-      "bytes": 5110,
-      "lines": 133,
-      "nonBlankLines": 126,
-      "functions": 9,
-      "branchPoints": 56
+      "bytes": 5352,
+      "lines": 142,
+      "nonBlankLines": 134,
+      "functions": 10,
+      "branchPoints": 58
     },
     {
       "path": "src/features/problem-color/lentille-harvest.js",
@@ -589,19 +589,19 @@
     },
     {
       "path": "src/features/problem-color/native-difficulty-source.js",
-      "bytes": 9850,
-      "lines": 256,
-      "nonBlankLines": 250,
-      "functions": 25,
-      "branchPoints": 91
+      "bytes": 10965,
+      "lines": 282,
+      "nonBlankLines": 276,
+      "functions": 27,
+      "branchPoints": 101
     },
     {
       "path": "src/features/problem-color/pipeline.js",
-      "bytes": 9101,
-      "lines": 231,
-      "nonBlankLines": 226,
-      "functions": 28,
-      "branchPoints": 91
+      "bytes": 9520,
+      "lines": 239,
+      "nonBlankLines": 234,
+      "functions": 29,
+      "branchPoints": 96
     },
     {
       "path": "src/features/problem-color/practice-policy.js",
@@ -613,17 +613,17 @@
     },
     {
       "path": "src/features/problem-color/problem-data.js",
-      "bytes": 14164,
-      "lines": 341,
-      "nonBlankLines": 332,
+      "bytes": 14044,
+      "lines": 335,
+      "nonBlankLines": 326,
       "functions": 46,
-      "branchPoints": 162
+      "branchPoints": 160
     },
     {
       "path": "src/features/restricted-content/archive-time-label.js",
-      "bytes": 1892,
-      "lines": 34,
-      "nonBlankLines": 32,
+      "bytes": 1405,
+      "lines": 29,
+      "nonBlankLines": 27,
       "functions": 2,
       "branchPoints": 13
     },
@@ -701,15 +701,15 @@
     },
     {
       "path": "src/features/restricted-content/feature.js",
-      "bytes": 32517,
-      "lines": 741,
-      "nonBlankLines": 723,
-      "functions": 78,
-      "branchPoints": 127
+      "bytes": 28252,
+      "lines": 645,
+      "nonBlankLines": 629,
+      "functions": 70,
+      "branchPoints": 112
     },
     {
       "path": "src/features/restricted-content/lazy-feature.js",
-      "bytes": 4967,
+      "bytes": 4922,
       "lines": 131,
       "nonBlankLines": 123,
       "functions": 20,
@@ -733,27 +733,19 @@
     },
     {
       "path": "src/features/restricted-content/page-detector.js",
-      "bytes": 976,
-      "lines": 33,
-      "nonBlankLines": 32,
+      "bytes": 973,
+      "lines": 29,
+      "nonBlankLines": 27,
       "functions": 6,
-      "branchPoints": 13
-    },
-    {
-      "path": "src/features/restricted-content/paste-show.js",
-      "bytes": 1618,
-      "lines": 57,
-      "nonBlankLines": 52,
-      "functions": 6,
-      "branchPoints": 17
+      "branchPoints": 12
     },
     {
       "path": "src/features/restricted-content/presentation.js",
-      "bytes": 7251,
-      "lines": 128,
-      "nonBlankLines": 118,
+      "bytes": 6808,
+      "lines": 124,
+      "nonBlankLines": 114,
       "functions": 10,
-      "branchPoints": 24
+      "branchPoints": 23
     },
     {
       "path": "src/features/restricted-content/publish-time.js",
@@ -797,11 +789,11 @@
     },
     {
       "path": "src/features/restricted-content/saver-protocol.js",
-      "bytes": 4230,
-      "lines": 123,
-      "nonBlankLines": 116,
+      "bytes": 4145,
+      "lines": 122,
+      "nonBlankLines": 115,
       "functions": 12,
-      "branchPoints": 48
+      "branchPoints": 47
     },
     {
       "path": "src/features/restricted-content/saver-transport.js",
@@ -813,11 +805,11 @@
     },
     {
       "path": "src/features/restricted-content/saver-workflow.js",
-      "bytes": 8178,
-      "lines": 240,
-      "nonBlankLines": 236,
-      "functions": 40,
-      "branchPoints": 64
+      "bytes": 8331,
+      "lines": 243,
+      "nonBlankLines": 238,
+      "functions": 39,
+      "branchPoints": 63
     },
     {
       "path": "src/features/restricted-content/transport-realm.js",
@@ -829,9 +821,9 @@
     },
     {
       "path": "src/features/restricted-content/url-policy.js",
-      "bytes": 418,
-      "lines": 14,
-      "nonBlankLines": 13,
+      "bytes": 501,
+      "lines": 15,
+      "nonBlankLines": 12,
       "functions": 3,
       "branchPoints": 4
     },
@@ -925,7 +917,7 @@
     },
     {
       "path": "src/userscript.meta.js",
-      "bytes": 1223,
+      "bytes": 1211,
       "lines": 20,
       "nonBlankLines": 19,
       "functions": 0,
