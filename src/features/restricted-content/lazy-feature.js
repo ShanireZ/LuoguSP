@@ -2,7 +2,7 @@ import { defineConfigurableFeature } from "../../app/feature-descriptor.js";
 import { createRestrictedPageDetector } from "./page-detector.js";
 import { createRestrictedUrlPolicy } from "./url-policy.js";
 
-// 「顯示受限文章與剪貼板」的啟動側薄殼。
+// 「顯示受限文章」的啟動側薄殼。
 //
 // 真正的實作（保存站工作流、殼骨架收割、document.write 重建、評論傳輸層、
 // 互動狀態持久化……）是啟動包裡最大的一塊，卻只在「安全訪問中心」攔截頁上才用得到。
@@ -87,14 +87,14 @@ export function createRestrictedContentFeature(config) {
   return defineConfigurableFeature({
     id: "restricted-document",
     key: "showRestrictedContent",
-    label: "受限文章与剪贴板解限",
+    label: "受限文章解限",
     storage,
     mount: (context) => {
       // 不是攔截頁 → 一個位元組都不拉。這是本次拆分的全部意義。
       // ★ 但必須先把早期載入層放掉：它在 document-start 就遮住了**所有**
-      //   /article/*、/paste/* 頁面（`body>*{visibility:hidden}`），
+      //   /article/* 頁面（`body>*{visibility:hidden}`），
       //   舊程式碼由 document-boot 在探測失敗時釋放。這裡提前 return 卻不釋放，
-      //   就會把每一個正常文章/剪貼簿頁面永久遮成空白。
+      //   就會把每一個正常文章頁面永久遮成空白。
       if (!detect()) {
         if (restrictedLoadingGate) restrictedLoadingGate.release();
         return () => {};

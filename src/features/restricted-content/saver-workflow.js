@@ -1,4 +1,7 @@
 import { createSaverProtocol } from "./saver-protocol.js";
+import { isRestrictedArticleTarget } from "./url-policy.js";
+
+const ARTICLE_SAVE_WORKFLOW = "/workflow/create/template/article-save-pipeline";
 
 export function createSaverWorkflow(config, policy) {
   const {
@@ -42,10 +45,6 @@ export function createSaverWorkflow(config, policy) {
     retryable: false,
     category: (error && error.kind) || "transport",
   });
-  const validateTarget = (type, id) =>
-    (type === "article" || type === "paste") &&
-    typeof id === "string" &&
-    /^[A-Za-z0-9]+$/.test(id);
   const invalidTarget = () => ({
     kind: "unavailable",
     reason: "保存站目标无效",
@@ -86,10 +85,10 @@ export function createSaverWorkflow(config, policy) {
       const timer = clock.setTimeout(() => finish(true), ms);
       signal.addEventListener("abort", cancel, { once: true });
     });
-  const lookupRaw = async (type, id, signal) => {
+  const lookupRaw = async (id, signal) => {
     try {
-      const payload = await transport.get(`/${type}/query/${id}`, { signal });
-      return protocol.classifyLookup(payload, type, id);
+      const payload = await transport.get(`/article/query/${id}`, { signal });
+      return protocol.classifyLookup(payload, "article", id);
     } catch (error) {
       return unavailableFromError(error);
     }
@@ -105,12 +104,12 @@ export function createSaverWorkflow(config, policy) {
     }
   };
   const lookup = (type, id, options) => {
-    if (!validateTarget(type, id)) return Promise.resolve(invalidTarget());
+    if (!isRestrictedArticleTarget(type, id)) return Promise.resolve(invalidTarget());
     return withTask(options && options.signal, (signal) =>
-      lookupRaw(type, id, signal),
+      lookupRaw(id, signal),
     );
   };
-  const pollArchive = async (type, id, signal, abort, onAccepted) => {
+  const pollArchive = async (id, signal, abort, onAccepted) => {
     const budgetMs = pollAttempts * pollIntervalMs;
     const deadline = now() + budgetMs;
     let timedOut = false;
@@ -144,7 +143,7 @@ export function createSaverWorkflow(config, policy) {
       for (let attempt = 0; attempt < pollAttempts; attempt++) {
         if (!(await pause(interval, signal)) || isStopped()) return stopResult();
         interval = Math.min(interval * 2, pollIntervalMs * 4);
-        const result = await lookupRaw(type, id, signal);
+        const result = await lookupRaw(id, signal);
         if (isStopped()) return stopResult();
         if (result.kind === "archived") return result;
         if (result.kind === "missing") continue;
@@ -168,25 +167,25 @@ export function createSaverWorkflow(config, policy) {
     }
   };
   const ensureArchived = (type, id, options) => {
-    if (!validateTarget(type, id)) return Promise.resolve(invalidTarget());
+    if (!isRestrictedArticleTarget(type, id)) return Promise.resolve(invalidTarget());
     return withTask(options && options.signal, async (signal, abort) => {
-      const initial = await lookupRaw(type, id, signal);
+      const initial = await lookupRaw(id, signal);
       if (initial.kind !== "missing")
         return initial.kind === "unavailable"
           ? { ...initial, stage: "lookup" }
           : initial;
       const created = await postRaw(
-        `/workflow/create/template/${type}-save-pipeline`,
+        ARTICLE_SAVE_WORKFLOW,
         { targetId: id },
         signal,
         "保存站拒绝收录请求",
       );
       if (created.kind !== "accepted") return { ...created, stage: "create" };
-      return pollArchive(type, id, signal, abort, options?.onAccepted);
+      return pollArchive(id, signal, abort, options?.onAccepted);
     });
   };
   const requestRefresh = (type, id, options) => {
-    if (!validateTarget(type, id)) return Promise.resolve(invalidTarget());
+    if (!isRestrictedArticleTarget(type, id)) return Promise.resolve(invalidTarget());
     return withTask(options && options.signal, (signal) =>
       // ★ 只發 targetId。曾經給 article 額外發過強制更新標誌，撤掉的原因有兩條：
       //   1. 上游維護者明確說沒打算把這個權限交給公開不鑑權的入口（luogu-saver#85），
@@ -194,15 +193,16 @@ export function createSaverWorkflow(config, policy) {
       //   2. 我們要它的唯一理由是補真實發表時間，而 luogu-saver#84 之後保存站會在
       //      「內容沒變、整條跳過」那條路上自己回填，不再需要強制重寫。
       postRaw(
-        `/workflow/create/template/${type}-save-pipeline`,
+        ARTICLE_SAVE_WORKFLOW,
         { targetId: id },
         signal,
         "保存站拒绝更新请求",
       ),
     );
   };
-  const loadComments = (id, options) =>
-    withTask(options && options.signal, async (signal) => {
+  const loadComments = (id, options) => {
+    if (!isRestrictedArticleTarget("article", id)) return Promise.resolve(invalidTarget());
+    return withTask(options && options.signal, async (signal) => {
       try {
         const payload = await transport.get(`/article/comments/${id}`, {
           signal,
@@ -212,8 +212,10 @@ export function createSaverWorkflow(config, policy) {
         return unavailableFromError(error);
       }
     });
-  const refreshComments = (id, options) =>
-    withTask(options && options.signal, (signal) =>
+  };
+  const refreshComments = (id, options) => {
+    if (!isRestrictedArticleTarget("article", id)) return Promise.resolve(invalidTarget());
+    return withTask(options && options.signal, (signal) =>
       postRaw(
         `/article/comments/${id}/refresh`,
         null,
@@ -221,6 +223,7 @@ export function createSaverWorkflow(config, policy) {
         "评论刷新请求失败",
       ),
     );
+  };
   const dispose = () => {
     if (disposed) return;
     disposed = true;

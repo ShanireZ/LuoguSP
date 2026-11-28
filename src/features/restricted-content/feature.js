@@ -26,15 +26,10 @@ import {
   parseColumbaScaffold,
 } from "./columba-scaffold.js";
 import { createRestrictedPageDetector } from "./page-detector.js";
-import {
-  buildPasteShowContext,
-  findPasteChrome,
-  pasteTimeLabel,
-} from "./paste-show.js";
 import { pickPublishTime } from "./publish-time.js";
 import { createRestrictedReplyFetchInstaller } from "./reply-fetch-installer.js";
 import { resolveRestrictedTransportRealm } from "./transport-realm.js";
-import { createRestrictedUrlPolicy } from "./url-policy.js";
+import { createRestrictedUrlPolicy, RESTRICTED_ARTICLE_ROUTE } from "./url-policy.js";
 import { createSaverProtocol } from "./saver-protocol.js";
 import { createSaverTransport } from "./saver-transport.js";
 import { createSaverWorkflow } from "./saver-workflow.js";
@@ -51,13 +46,12 @@ export function createRestrictedContentFeature({
   };
 
   // ============================================================
-  // 顯示受限文章與剪貼簿（原生殼注入）
-  // 國內站訪問非本人/未審核的 /article、/paste 會落在「安全訪問中心」攔截頁
+  // 顯示受限文章（原生殼注入）
+  // 國內站訪問部分 /article 頁面會落在「安全訪問中心」攔截頁
   // （獨立靜態頁、零全站樣式、無 CSP）。本功能在攔截頁上重建官方頁面：
   //   1) 殼骨架收割：從 .cn 同源 columba 頁拿官方殼（/ranking、/discuss；
   //      骨架自帶真實 csrf、當前登入使用者、使用者主題、官方指令碼當前版本——全部活取，絕不寫死）；
-  //   2) 資料合成：把保存站存檔映射為 lentille-context
-  //      （文章 template "article.show"；剪貼簿 template "paste.show"）；
+  //   2) 資料合成：把保存站存檔映射為「article.show」的 lentille-context；
   //   3) document.write 重建文件並載入官方前端 JS——頂欄/側欄/主題/登入態/markdown/評論元件
   //      全部由洛谷原生前端繪製，本指令碼零復刻（2026-07-22 owner 拍板棄手動烘焙路線）；
   //   4) 網路包裝（window 不隨 document.write 重建，包裝器天然存活）：
@@ -65,7 +59,7 @@ export function createRestrictedContentFeature({
   //      退回形狀 {replySlice:[{id,author:userSummary,time,content}]}，支援 sort=time-d、after=<id>；
   //      官方點贊/收藏/評論寫入僅由使用者點擊觸發，使用同源 Cookie 與殼頁面的真實 CSRF；
   //   5) 官方繪製完成後注入兩枚藍色擴充按鈕（申請更新 / 國際站原文）：
-  //      文章頁=互動條 button-2line 掛「不推薦」右側；剪貼簿頁=元資訊行右側實心按鈕。
+  //      互動條 button-2line 掛「不推薦」右側。
   // 資料源=洛谷保存站 api.luogu.me（CORS 開放、匿名；owner 拍板純保存站+更新僅手動）；
   // 作者資料走 .cn 同源 /api/user/search（owner 要求不吃保存站/國際站的使用者資料）。
   // ★保存站硬邊界：payload 的 createdAt 是入檔時間，非原文發佈時間（無介面可取原始時間）。
@@ -190,8 +184,7 @@ export function createRestrictedContentFeature({
   function rstBuildFailure(info, reason) {
     injectRstStyle();
     rstHideLoader();
-    document.title =
-      (info.type === "article" ? "文章" : "云剪贴板") + " - 洛谷";
+    document.title = "文章 - 洛谷";
     document.body.className = "luogusp-rst-plain";
     document.body.innerHTML = `
       <div class="luogusp-rst-plaincard"><h1 style="font-size:20px;margin:0 0 10px;">未能获取内容</h1>
@@ -205,7 +198,6 @@ export function createRestrictedContentFeature({
   }
 
   // 依序驗證 /ranking、/discuss 的完整骨架，採用第一份可用的結果。
-  // 2026-09 剪貼簿已遷 paste.show，舊 lfe 源 /image、/theme/list 分別是 401 和 404。
   async function rstLoadColumbaShell(signal) {
     let invalidShell;
     for (const [src, template] of [["/ranking", "rank.gu"], ["/discuss", "discuss.list"]]) {
@@ -373,39 +365,12 @@ export function createRestrictedContentFeature({
     };
   }
 
-  // 剪貼簿頁：合成 lentille-context（template paste.show）+ 官方 columba 前端。
-  async function rstBootPaste(info, data, signal) {
-    const [shell, cnUser] = await Promise.all([
-      rstLoadColumbaShell(signal),
-      rstCnUser(data.authorId, signal),
-    ]);
-    // 剪貼簿沒有作者專欄列表那條路，真值只可能來自保存站的 publishTime；
-    // 沒有就退回入檔時間，並把文案改成「存檔時間」（見 rstMountPasteButtons）。
-    const ctx = buildPasteShowContext({
-      id: info.id,
-      content: data.content,
-      user: rstUserSummary(cnUser, data.author, data.authorId),
-      time:
-        pickPublishTime(data, null) ??
-        (Math.floor(new Date(data.createdAt).getTime() / 1000) || 0),
-      viewer: shell.viewer,
-      now: Math.floor(Date.now() / 1000),
-    });
-    return {
-      kind: "paste",
-      html: columbaHtml("云剪贴板 - 洛谷", shell, ctx),
-      afterReady: () => rstMountPasteButtons(info, data),
-    };
-  }
-
   // 官方前端可能連續多次重繪；同一影格只補種一次，並在補種期間暫停觀察，
   // 避免擴充節點自身觸發下一輪全頁掃描。
   const rstInjectionDisposers = new Set();
   function rstObserveInjection(info, inject) {
     const root = document.body || document.documentElement;
     const options = { childList: true, subtree: true };
-    const contentSelector =
-      info.type === "article" ? ".article-content" : ".paste-show-card";
     let frame = null;
     let observer = null;
     const startupTimer = setTimeout(() => {
@@ -417,7 +382,7 @@ export function createRestrictedContentFeature({
     }, NATIVE_TIMEOUT_MS);
     let ready = false;
     const revealContent = () => {
-      if (!ready && document.querySelector(contentSelector)) {
+      if (!ready && document.querySelector(".article-content")) {
         ready = true;
         clearTimeout(startupTimer);
         rstHideLoader();
@@ -457,7 +422,7 @@ export function createRestrictedContentFeature({
   // 同時在正文底部「建立時間：…」後方補「更新時間」＝保存站存檔最近更新時間（updatedAt），
   // 供 owner 判斷是否需要點「申請更新」。
   function rstMountArticleButtons(info, data, live) {
-    const updText = rstFmtTime(data && data.updatedAt, true);
+    const updText = rstFmtTime(data && data.updatedAt);
     // owner 要求：擴充按鈕不帶 title 懸浮說明（與時間欄一致，頁面不出瀏覽器浮泡）
     const makeAction = (tag, icon, text) => {
       const action = document.createElement(tag);
@@ -517,61 +482,6 @@ export function createRestrictedContentFeature({
     };
     return rstObserveInjection(info, inject);
   }
-  // 擴充按鈕（剪貼簿頁）：元資訊行（meta-row）右側兩枚實心藍鈕。
-  // 該行是 flex space-between，作者和時間在 .meta-left，本容器落位最右。
-  // 「更新時間」跟在「發佈時間」同一行，值是保存站存檔最近更新時間（updatedAt）。
-  function rstMountPasteButtons(info, data) {
-    const updText = rstFmtTime(data && data.updatedAt, false);
-    const inject = () => {
-      const chrome = findPasteChrome(document);
-      if (!chrome) return;
-      const { actionsHost, timeRow } = chrome;
-      if (!actionsHost.querySelector(".luogusp-rst-pactions")) {
-        // owner 要求：擴充按鈕不帶 title 懸浮說明（與時間欄一致，頁面不出瀏覽器浮泡）
-        const mk = (extraCls, text, onClick) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = `luogusp-rst-pbtn ${extraCls}`;
-          b.textContent = text;
-          b.addEventListener("click", onClick);
-          return b;
-        };
-        const box = document.createElement("div");
-        box.className = "luogusp-rst-pactions";
-        box.append(
-          mk("luogusp-rst-btn-refresh", "申请更新", () =>
-            rstManualRefresh(info),
-          ),
-          mk("", "国际站原文", () =>
-            window.open(info.origUrl, "_blank", "noopener"),
-          ),
-        );
-        actionsHost.appendChild(box);
-      }
-      // owner 要求：指向發表/更新時間不出瀏覽器懸浮泡 → 時間行剝 title
-      // （removeAttribute 無屬性時不產生變更記錄，天然冪等）
-      timeRow.removeAttribute("title");
-      timeRow
-        .querySelectorAll("[title]")
-        .forEach((node) => node.removeAttribute("title"));
-      const meta = timeRow.parentElement;
-      if (updText && meta && !meta.querySelector(".luogusp-rst-updtime")) {
-        const span = document.createElement("span");
-        span.className = "luogusp-rst-updtime";
-        span.textContent = `更新时间 ${updText}`;
-        timeRow.after(span);
-      }
-      // 保存站給不出真實發表時間時，這一行只能是存檔時間。
-      // 當前官方文案是「發佈時間」，舊殼是「發表時間」。
-      if (pickPublishTime(data, null) === null) {
-        const label = pasteTimeLabel(timeRow);
-        if (label) relabelArchiveTime([timeRow], label);
-      }
-      rstApplyRefreshBtns(); // Vue 重種出的「申請更新」按鈕要重新套用當前狀態
-    };
-    return rstObserveInjection(info, inject);
-  }
-
   // 申請更新（手動）：狀態機 idle=可點 / busy=更新中… / done=已申請。
   // owner 口徑（2026-07-23）：提交成功即鎖定「已申請」且不可再點，不輪詢不自動刷新，
   // 直至使用者主動刷新頁面（保存工作流非同步完成，刷新後自然裝配新檔）；僅提交失敗允許重試。
@@ -637,16 +547,14 @@ export function createRestrictedContentFeature({
       if (result.kind !== "accepted")
         throw new Error(result.reason || "保存站拒绝更新请求");
       rstSetRefresh("done", "已申请");
-      if (info.type === "article") {
-        commentsPending = true;
-        const finishComments = () => {
-          if (rstRefreshController === controller)
-            rstRefreshController = null;
-        };
-        void saverWorkflow
-          .refreshComments(info.id, { signal: controller.signal })
-          .then(finishComments, finishComments);
-      }
+      commentsPending = true;
+      const finishComments = () => {
+        if (rstRefreshController === controller)
+          rstRefreshController = null;
+      };
+      void saverWorkflow
+        .refreshComments(info.id, { signal: controller.signal })
+        .then(finishComments, finishComments);
     } catch (e) {
       if (!current()) return;
       console.error("LuoguSP restricted refresh:", e);
@@ -664,10 +572,7 @@ export function createRestrictedContentFeature({
         throw Object.assign(new Error("受限文档准备已取消"), {
           kind: "cancelled",
         });
-      const prepared =
-        info.type === "article"
-          ? await rstBootArticle(info, data, signal)
-          : await rstBootPaste(info, data, signal);
+      const prepared = await rstBootArticle(info, data, signal);
       if (signal.aborted)
         throw Object.assign(new Error("受限文档准备已取消"), {
           kind: "cancelled",
@@ -687,7 +592,7 @@ export function createRestrictedContentFeature({
       rstRefreshText = "申请更新";
       document
         .querySelectorAll(
-          ".luogusp-rst-abtn,.luogusp-rst-pactions,.luogusp-rst-updtime,.luogusp-rst-write-notice,#luogusp-rst-refresh-status",
+          ".luogusp-rst-abtn,.luogusp-rst-updtime,.luogusp-rst-write-notice,#luogusp-rst-refresh-status",
         )
         .forEach((node) => node.remove());
     },
@@ -713,8 +618,7 @@ export function createRestrictedContentFeature({
         showUnavailable: rstShowUnavailableTip,
         showFailure: rstBuildFailure,
         currentPath: () => location.pathname,
-        isRestrictedRoute: (path) =>
-          /^\/(article|paste)\/[A-Za-z0-9]+\/?$/.test(path),
+        isRestrictedRoute: (path) => RESTRICTED_ARTICLE_ROUTE.test(path),
         reload: () => location.reload(),
       },
       saverWorkflow,
@@ -729,7 +633,7 @@ export function createRestrictedContentFeature({
   return defineConfigurableFeature({
     id: "restricted-document",
     key: "showRestrictedContent",
-    label: "受限文章与剪贴板解限",
+    label: "受限文章解限",
     storage,
     mount: (context) => ensureDocumentBoot().mount(context),
     onRoute: () => {

@@ -959,8 +959,8 @@ function nativeScaffold(path, { token = "fixture-token", uid = viewer.uid, entry
     </head><body><div id="app"></div></body></html>`;
 }
 
-function restrictedFixture(t, type, id, data, options = {}) {
-  const path = `/${type}/${id}`;
+function restrictedFixture(t, id, data, options = {}) {
+  const path = `/article/${id}`;
   const saver = "https://api.luogu.me";
   const assets = "https://fecdn.luogu.com.cn";
   const headers = { "access-control-allow-origin": "*" };
@@ -974,7 +974,7 @@ function restrictedFixture(t, type, id, data, options = {}) {
     reply(route, url) {
       const custom = customReply?.(route, url);
       if (custom) return custom;
-      if (url.origin === saver && url.pathname === `/${type}/query/${id}`)
+      if (url.origin === saver && url.pathname === `/article/query/${id}`)
         return route.fulfill({ headers, json: { code: 200, data } });
       if (url.origin === saver && url.pathname === `/article/comments/${id}`)
         return route.fulfill({ headers, json: commentsPayload });
@@ -986,20 +986,48 @@ function restrictedFixture(t, type, id, data, options = {}) {
   });
 }
 
-for (const [type, id, archive] of [
-  ["article", "123", { id: "654", title: "Wrong article", content: "Wrong ID" }],
-  ["paste", "abc", { id: "xyz", content: "Wrong ID" }],
+for (const [name, path, blocked] of [
+  ["listing", "/paste", false],
+  ["native detail", "/paste/fixture", false],
+  ["blocked detail", "/paste/fixture/", true],
 ]) {
-  test(`restricted ${type} rejects a Saver response for a different ID`, async (t) => {
-    const { page, requests } = await restrictedFixture(t, type, id, archive);
-    await page.getByText("保存站返回的内容与请求目标不匹配。", { exact: false }).waitFor();
-    assert.equal(await page.locator("#lentille-context").count(), 0);
-    assert.equal(requests.some((r) => r.path === "/ranking" || r.path.startsWith("/workflow/")), false);
+  test(`cloud clipboard ${name} stays on Luogu without archive requests or overlays`, async (t) => {
+    const { page, requests } = await fixture(t, {
+      path,
+      waitForSettings: !blocked,
+      html: blocked
+        ? `<!doctype html><meta charset="utf-8"><title>安全访问中心</title><pre id="url">${origin}${path}</pre>`
+        : fixtureHtml('<button onclick="this.textContent = \'Clicked\'">Native clipboard action</button>'),
+      initScript: `
+        localStorage.setItem("LuoguSP.showRestrictedContent", "true");
+        window.restrictedOverlaySeen = false;
+        new MutationObserver(() => {
+          if (document.querySelector(".luogusp-rst-preparing, #luogusp-rst-loader"))
+            window.restrictedOverlaySeen = true;
+        }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });`,
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(requests, [{ origin, path, query: "", type: "document" }]);
+    assert.equal(await page.evaluate(() => window.restrictedOverlaySeen), false);
+    if (blocked) {
+      assert.equal(await page.title(), "安全访问中心");
+      assert.equal(await page.locator("pre#url").textContent(), origin + path);
+    } else {
+      await page.getByRole("button", { name: "Native clipboard action" }).click();
+      assert.equal(await page.getByRole("button", { name: "Clicked" }).count(), 1);
+    }
   });
 }
 
+test("restricted article rejects a Saver response for a different ID", async (t) => {
+  const { page, requests } = await restrictedFixture(t, "123", { id: "654", title: "Wrong article", content: "Wrong ID" });
+  await page.getByText("保存站返回的内容与请求目标不匹配。", { exact: false }).waitFor();
+  assert.equal(await page.locator("#lentille-context").count(), 0);
+  assert.equal(requests.some((r) => r.path === "/ranking" || r.path.startsWith("/workflow/")), false);
+});
+
 test("restricted article keeps public archive counts without trusting archive viewer state", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", {
+  const { page } = await restrictedFixture(t, "123", {
     id: "123", title: "Archived article", content: "Saved text", upvote: 10,
     favorCount: 3, voted: 1, favored: true, canReply: true, canEdit: true,
   });
@@ -1021,11 +1049,9 @@ const nativeArticle = `
     event.currentTarget.textContent = "Clicked";
   };
 `;
-const nativePaste = `document.querySelector("#app").innerHTML = '<article class="paste-show-card"><pre>Saved paste</pre></article>';`;
 
 const rankingEntry = "/columba/loader.ranking-fixture.js";
 const rankingScaffold = nativeScaffold("/ranking", { token: "ranking-token", uid: 99, entry: "loader.ranking-fixture.js" });
-const archivePaste = { id: "abc", content: "Saved paste" };
 const brokenRankingScaffolds = {
   context: rankingScaffold.replace(/(<script id="lentille-context"[^>]*>)[^<]+/, "$1{"),
   theme: rankingScaffold.replace('{"dark":false}', "{"),
@@ -1038,44 +1064,38 @@ const brokenRankingScaffolds = {
 const scaffoldAttempts = (requests) => requests.filter(({ origin: site, path }) =>
   site === origin && ["/ranking", "/discuss"].includes(path)).map(({ path }) => path);
 
-for (const [type, id, archive, nativeScript, title, problems] of [
-  ["article", "123", archiveArticle, nativeArticle, "Saved text", ["context", "theme", "body lookalikes", "error context"]],
-  ["paste", "abc", archivePaste, nativePaste, "Saved paste", ["context", "resources", "missing mount", "wrong template"]],
-]) {
-  for (const problem of problems) {
-    test(`restricted ${type} uses discussion after invalid ranking ${problem}`, async (t) => {
-      const { page, requests } = await restrictedFixture(t, type, id, archive, {
-        nativeScript,
-        reply(route, url) {
-          if (url.origin === origin && url.pathname === "/ranking")
-            return route.fulfill({ body: brokenRankingScaffolds[problem], contentType: "text/html" });
-          if (url.pathname === rankingEntry)
-            return route.fulfill({ body: nativeScript, contentType: "text/javascript" });
-        },
-      });
-      const outcome = page.getByText(title, { exact: true }).or(page.getByRole("heading", { name: "未能获取内容" }));
-      await outcome.waitFor();
-      assert.deepEqual(scaffoldAttempts(requests), ["/ranking", "/discuss"]);
-      assert.equal(await outcome.textContent(), title);
-      const context = JSON.parse(await page.locator("#lentille-context").textContent());
-      assert.equal(context.template, `${type}.show`);
-      assert.equal(context.user.uid, viewer.uid);
-      assert.equal(await page.locator('meta[name="csrf-token"]').getAttribute("content"), "fixture-token");
-      assert.equal(requests.some(({ path }) => path === rankingEntry), false);
-      await page.locator("#luogusp-rst-loader").waitFor({ state: "detached" });
+for (const [problem, html] of Object.entries(brokenRankingScaffolds)) {
+  test(`restricted article uses discussion after invalid ranking ${problem}`, async (t) => {
+    const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
+      nativeScript: nativeArticle,
+      reply(route, url) {
+        if (url.origin === origin && url.pathname === "/ranking")
+          return route.fulfill({ body: html, contentType: "text/html" });
+        if (url.pathname === rankingEntry)
+          return route.fulfill({ body: nativeArticle, contentType: "text/javascript" });
+      },
     });
-  }
+    const outcome = page.getByText("Saved text", { exact: true }).or(page.getByRole("heading", { name: "未能获取内容" }));
+    await outcome.waitFor();
+    assert.deepEqual(scaffoldAttempts(requests), ["/ranking", "/discuss"]);
+    assert.equal(await outcome.textContent(), "Saved text");
+    const context = JSON.parse(await page.locator("#lentille-context").textContent());
+    assert.equal(context.template, "article.show");
+    assert.equal(context.user.uid, viewer.uid);
+    assert.equal(await page.locator('meta[name="csrf-token"]').getAttribute("content"), "fixture-token");
+    assert.equal(requests.some(({ path }) => path === rankingEntry), false);
+    await page.locator("#luogusp-rst-loader").waitFor({ state: "detached" });
+  });
 }
 
-for (const [problem, response, type] of [
-  ["HTTP 206", { status: 206, contentType: "text/html" }, "article"],
-  ["wrong content type", { contentType: "text/plain" }, "paste"],
-  ["wrong final URL", { contentType: "text/html", headers: { "x-fixture-final-path": "/ranking?shifted=1" } }, "article"],
+for (const [problem, response] of [
+  ["HTTP 206", { status: 206, contentType: "text/html" }],
+  ["wrong content type", { contentType: "text/plain" }],
+  ["wrong final URL", { contentType: "text/html", headers: { "x-fixture-final-path": "/ranking?shifted=1" } }],
 ]) {
-  test(`restricted ${type} uses discussion after ranking ${problem}`, async (t) => {
-    const article = type === "article";
-    const { page, requests } = await restrictedFixture(t, type, article ? "123" : "abc", article ? archiveArticle : archivePaste, {
-      nativeScript: article ? nativeArticle : nativePaste,
+  test(`restricted article uses discussion after ranking ${problem}`, async (t) => {
+    const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
+      nativeScript: nativeArticle,
       initScript: `{
         const fetchPage = window.fetch;
         window.fetch = (...args) => fetchPage(...args).then(reply => {
@@ -1088,17 +1108,17 @@ for (const [problem, response, type] of [
         if (url.origin === origin && url.pathname === "/ranking")
           return route.fulfill({ ...response, body: rankingScaffold });
         if (url.pathname === rankingEntry)
-          return route.fulfill({ contentType: "text/javascript", body: article ? nativeArticle : nativePaste });
+          return route.fulfill({ contentType: "text/javascript", body: nativeArticle });
       },
     });
-    await page.getByText(article ? "Saved text" : "Saved paste", { exact: true }).waitFor();
+    await page.getByText("Saved text", { exact: true }).waitFor();
     assert.deepEqual(scaffoldAttempts(requests), ["/ranking", "/discuss"]);
     assert.equal(await page.locator('meta[name="csrf-token"]').getAttribute("content"), "fixture-token");
     assert.equal(requests.some(({ path }) => path === rankingEntry), false);
   });
 }
 
-test("restricted paste rejects a ranking redirect before contacting its target", async (t) => {
+test("restricted article rejects a ranking redirect before contacting its target", async (t) => {
   const pending = responseGate(t);
   let redirectHits = 0;
   const server = createServer((req, res) => {
@@ -1113,18 +1133,18 @@ test("restricted paste rejects a ranking redirect before contacting its target",
   await listening;
   t.after(() => server.close());
   const redirectUrl = `http://127.0.0.1:${server.address().port}/fixture-scaffold`;
-  const { page, requests } = await restrictedFixture(t, "paste", "abc", archivePaste, {
-    nativeScript: nativePaste,
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
+    nativeScript: nativeArticle,
     reply(route, url) {
       if (url.origin === origin && url.pathname === "/ranking")
         return pending.promise.then(() => route.fulfill({ status: 302, headers: { location: redirectUrl } }));
       if (url.pathname === rankingEntry)
-        return route.fulfill({ contentType: "text/javascript", body: nativePaste });
+        return route.fulfill({ contentType: "text/javascript", body: nativeArticle });
     },
   });
   await page.context().grantPermissions(["local-network-access"], { origin });
   pending.release();
-  await page.getByText("Saved paste", { exact: true }).waitFor();
+  await page.getByText("Saved text", { exact: true }).waitFor();
   assert.equal(redirectHits, 0);
   assert.deepEqual(scaffoldAttempts(requests), ["/ranking", "/discuss"]);
   assert.equal(requests.some(({ path }) => path === rankingEntry), false);
@@ -1137,7 +1157,7 @@ test("restricted article rebuilds native bootstrap data without running shell co
       window.scaffoldProbe = localStorage.getItem('scaffold-fixture-value');</script>
     <script src`)
     .replace("</body>", '<iframe src="/fixture-scaffold-probe"></iframe></body>');
-  const { page, requests } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     initScript: `localStorage.setItem('scaffold-fixture-value', 'private fixture value');`,
     reply(route, url) {
@@ -1159,7 +1179,7 @@ test("restricted article rebuilds native bootstrap data without running shell co
 });
 
 test("restricted article shows the preparation failure when both scaffolds are invalid", async (t) => {
-  const { page, requests } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
     expectedConsoleError: /^LuoguSP restricted boot: Error: 洛谷主题数据解析失败（结构可能已改版）。/,
     reply(route, url) {
       if (url.origin === origin && ["/ranking", "/discuss"].includes(url.pathname))
@@ -1185,7 +1205,7 @@ for (const first of ["vote", "favor"]) {
     const archive = {
       ...archiveArticle, upvote: 10, favorCount: 20, updatedAt: new Date(now - 30_000).toISOString(),
     };
-    const { page } = await restrictedFixture(t, "article", "123", archive, {
+    const { page } = await restrictedFixture(t, "123", archive, {
       nativeScript: nativeArticle,
       initScript: `
         if (localStorage.getItem("luogusp.article-interaction.v2") === null)
@@ -1246,7 +1266,7 @@ for (const transport of ["fetch", "xhr"]) {
     redirectTarget.listen(0, "127.0.0.1");
     await listening;
     t.after(() => redirectTarget.close());
-    const { page } = await restrictedFixture(t, "article", "123", {
+    const { page } = await restrictedFixture(t, "123", {
       ...archiveArticle, favorCount: 3, upvote: 10,
     }, {
       nativeScript: nativeArticle,
@@ -1334,7 +1354,7 @@ for (const transport of ["fetch", "xhr"]) {
 async function reorderedArticleWrites(t, responses) {
   const older = responseGate(t);
   const received = Promise.withResolvers();
-  const { page } = await restrictedFixture(t, "article", "123", {
+  const { page } = await restrictedFixture(t, "123", {
     ...archiveArticle, upvote: 10, favorCount: 3,
   }, {
     nativeScript: nativeArticle,
@@ -1568,7 +1588,7 @@ test("restricted reply adapters accept only aligned JSON and preserve cancellati
   await listening;
   t.after(() => redirectTarget.close());
   const held = responseGate(t);
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     commentsPayload: { code: 200, data: { comments: [{ id: 31, content: "Saved reply", time: 100, author: { id: 78, name: "Fixture author" } }] } },
     reply(route, url) {
@@ -1626,7 +1646,7 @@ test("restricted reply adapters accept only aligned JSON and preserve cancellati
 });
 
 test("restricted comments revalidate a reply sent after an unsent XHR was aborted", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     commentsPayload: { code: 200, data: { comments: [{ id: 31, content: "Saved reply", time: 100, author: { id: 78, name: "Fixture author" } }] } },
     reply(route, url) {
@@ -1658,7 +1678,7 @@ test("restricted comments revalidate a reply sent after an unsent XHR was aborte
 });
 
 test("reconstructed article retains unrelated native XHR EventTarget behavior", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     reply(route, url) {
       if (url.origin === origin && url.pathname === "/fixture-xhr")
@@ -1691,7 +1711,7 @@ test("reconstructed article retains unrelated native XHR EventTarget behavior", 
 
 test("restricted article fetch honors Request method, body and header overrides", async (t) => {
   const wire = [];
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     reply(route, url) {
       if (url.origin !== origin || url.pathname !== "/article/123/vote") return;
@@ -1724,7 +1744,7 @@ test("restricted article fetch honors Request method, body and header overrides"
 });
 
 test("restricted article warns when browser storage rejects a confirmed write", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     initScript: `
       const setItem = Storage.prototype.setItem;
@@ -1769,7 +1789,7 @@ test("restricted article warns when browser storage rejects a confirmed write", 
 });
 
 test("restricted native article is clickable without the optional time row", async (t) => {
-  const { page, requests } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
   });
   const action = page.getByRole("button", { name: "Native action" });
@@ -1786,7 +1806,7 @@ test("restricted archive actions work by keyboard with focus and status, and the
   const saver = "https://api.luogu.me";
   const workflow = "/workflow/create/template/article-save-pipeline";
   const original = "https://www.luogu.com/article/123";
-  const { page, requests } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     reply(route, url) {
       if (url.origin === saver && url.pathname === workflow)
@@ -1851,7 +1871,7 @@ test("restricted loader announces lookup, archive wait and native preparation wi
   const scaffold = responseGate(t);
   const headers = { "access-control-allow-origin": "*" };
   let lookups = 0;
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     reducedMotion: "reduce", useClock: true,
     nativeScript: `globalThis.mountArchive = () => { ${nativeArticle} };`,
     reply(route, url) {
@@ -1888,7 +1908,7 @@ test("restricted loader announces lookup, archive wait and native preparation wi
 });
 
 test("restricted article opens with malformed Saver comments and keeps usable replies", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     commentsPayload: { code: 200, data: { comments: [
       null,
@@ -1931,7 +1951,7 @@ test("restricted article opens with malformed Saver comments and keeps usable re
 });
 
 test("restricted article ignores Saver comments explicitly associated with a different article", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     nativeScript: nativeArticle,
     commentsPayload: { code: 200, data: { articleId: "654", comments: [
       { id: 31, content: "Another article's comment", time: 100, author: { id: 78 } },
@@ -1948,7 +1968,7 @@ test("restricted article ignores Saver comments explicitly associated with a dif
 });
 
 test("restricted native startup fails visibly when the native script mounts no content", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, { useClock: true });
+  const { page } = await restrictedFixture(t, "123", archiveArticle, { useClock: true });
   await page.locator("#lentille-context").waitFor({ state: "attached" });
   await page.clock.runFor(15000);
   await page.getByText("洛谷原生页面启动超时。").waitFor({ timeout: 1000 });
@@ -1956,24 +1976,25 @@ test("restricted native startup fails visibly when the native script mounts no c
   assert.equal(await page.locator(".luogusp-rst-original").getAttribute("href"), "https://www.luogu.com/article/123");
 });
 
-test("restricted paste can display native content before its metadata row arrives", async (t) => {
-  const { page } = await restrictedFixture(t, "paste", "abc", { id: "abc", content: "Saved paste" }, {
-    nativeScript: nativePaste,
+test("restricted article can display native content before its action bar arrives", async (t) => {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
+    nativeScript: `document.querySelector("#app").innerHTML = '<article class="article-content">Saved text</article>';`,
   });
-  await page.getByText("Saved paste").waitFor();
+  await page.getByText("Saved text").waitFor();
   await page.locator("#luogusp-rst-loader").waitFor({ state: "detached", timeout: 1000 });
-  await page.locator(".paste-show-card").evaluate((card) => {
-    card.insertAdjacentHTML("afterbegin", '<div class="meta-row"><div class="meta-left"><span>发布时间</span></div></div>');
+  await page.locator(".article-content").evaluate((article) => {
+    article.insertAdjacentHTML("beforeend", '<div class="actions"></div>');
   });
   await page.getByRole("button", { name: "申请更新" }).waitFor();
 });
 
-test("restricted native startup watchdog is cleared when the route changes", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, { useClock: true });
+test("cloud clipboard navigation from a rebuilt article cancels its startup watchdog without reloading", async (t) => {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, { useClock: true });
   await page.locator("#lentille-context").waitFor({ state: "attached" });
-  await page.evaluate(() => history.pushState({}, "", "/"));
+  await page.evaluate(() => history.pushState({}, "", "/paste/fixture"));
   await page.clock.runFor(15000);
   assert.equal(await page.locator("#luogusp-rst-loader, .luogusp-rst-plaincard").count(), 0);
+  assert.deepEqual(requests.filter(({ path }) => path.includes("paste")), []);
 });
 
 const restrictedStreams = `
@@ -2022,7 +2043,7 @@ const stalledNative = restrictedStreams + `
 
 test("restricted live-count cutoff aborts the list body and dispatches no later pages", async (t) => {
   const listPath = "/user/42/article";
-  const { page } = await restrictedFixture(t, "article", "123", {
+  const { page } = await restrictedFixture(t, "123", {
     ...archiveArticle, authorId: 42, category: 3, upvote: 19, favorCount: 17,
   }, {
     nativeScript: nativeArticle,
@@ -2054,7 +2075,7 @@ test("restricted live-count cutoff aborts the list body and dispatches no later 
 });
 
 test("restricted native scaffold and author deadlines include streamed response bodies", async (t) => {
-  const { page, requests } = await restrictedFixture(t, "article", "123", {
+  const { page, requests } = await restrictedFixture(t, "123", {
     ...archiveArticle, authorId: 42,
   }, { nativeScript: nativeArticle, useClock: true, initScript: stalledNative });
   await page.clock.runFor(50);
@@ -2071,7 +2092,7 @@ test("restricted native scaffold and author deadlines include streamed response 
 });
 
 test("restricted route change aborts native response bodies", async (t) => {
-  const { page, requests } = await restrictedFixture(t, "article", "123", {
+  const { page, requests } = await restrictedFixture(t, "123", {
     ...archiveArticle, authorId: 42,
   }, { useClock: true, initScript: stalledNative });
   await page.clock.runFor(50);
@@ -2088,7 +2109,7 @@ test("restricted route change aborts native response bodies", async (t) => {
 });
 
 test("restricted route change aborts the discussion scaffold fallback", async (t) => {
-  const { page, requests } = await restrictedFixture(t, "paste", "abc", { id: "abc", content: "Saved paste" }, {
+  const { page, requests } = await restrictedFixture(t, "123", archiveArticle, {
     useClock: true,
     initScript: restrictedStreams + `
       globalThis.fetch = (input, init) => {
@@ -2143,7 +2164,7 @@ async function waitForSaverAcceptance(page) {
 }
 
 test("restricted Saver post-acceptance deadline aborts an in-flight query at 45 seconds", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     useClock: true, initScript: stalledSaver,
   });
   const start = await waitForSaverAcceptance(page);
@@ -2158,7 +2179,7 @@ test("restricted Saver post-acceptance deadline aborts an in-flight query at 45 
 });
 
 test("restricted route change aborts the active Saver query without showing stale failure", async (t) => {
-  const { page } = await restrictedFixture(t, "article", "123", archiveArticle, {
+  const { page } = await restrictedFixture(t, "123", archiveArticle, {
     useClock: true, initScript: stalledSaver,
   });
   await waitForSaverAcceptance(page);

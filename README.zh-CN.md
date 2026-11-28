@@ -7,7 +7,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文(TW)](README.zh-TW.md) | [日本語](README.ja.md)
 
-用于增强洛谷题目页面、个人主页、IDE 模式、文章和剪贴板的 Tampermonkey 用户脚本。
+用于增强洛谷题目页面、个人主页、IDE 模式和文章的 Tampermonkey 用户脚本。
 
 仓库：[GitHub](https://github.com/ShanireZ/LuoguSP) · [CNB 镜像](https://cnb.cool/Round1/LuoguSP)。
 
@@ -17,7 +17,7 @@
 - **题目悬浮预览**：在题目链接旁展示标题、难度、通过／提交次数、限制、可折叠标签和个人状态。
 - **用户悬浮预览**：扩展用户名／头像卡片，展示简介、奖项及可用的关注、私信、文章、举报、拉黑操作。
 - **个人介绍**：展示个人主页省略的介绍内容。
-- **受限文章与剪贴板**：通过 [Luogu Saver](https://www.luogu.me/) 读取存档内容，并提供支持的文章刷新与交互。
+- **受限文章**：通过 [Luogu Saver](https://www.luogu.me/) 读取文章存档，并提供支持的文章刷新与交互。
 - **IDE 样例批量测试**：运行全部样例，检查结果、耗时、内存和输出差异。
 - **页内设置**：通过导航栏设置入口启用或关闭功能。
 

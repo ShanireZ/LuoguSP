@@ -36,11 +36,8 @@ export const RST_EXTRA_CSS =
   ".luogusp-rst-abtn .icon{font-size:1.25em;margin-bottom:.3em;}" +
   ".luogusp-rst-abtn .text{text-align:center;font-size:.75em;}" +
   ".luogusp-rst-abtn>*{color:#3498db !important;}" +
-  ".luogusp-rst-pactions{display:flex;align-items:center;flex:none;}" +
-  ".luogusp-rst-pbtn{font-size:.875em;line-height:1.5;padding:.3125em 1em;margin-left:.5em;color:#fff;background:#3498db;border:1px solid #3498db;border-radius:3px;cursor:pointer;}" +
-  ".luogusp-rst-pbtn:hover{background:rgba(52,152,219,.9);}" +
-  ".luogusp-rst-abtn:focus-visible,.luogusp-rst-pbtn:focus-visible{outline:2px solid #3498db;outline-offset:4px;}" +
-  ".luogusp-rst-abtn[aria-disabled=true],.luogusp-rst-pbtn[aria-disabled=true]{opacity:.55;cursor:not-allowed;}" +
+  ".luogusp-rst-abtn:focus-visible{outline:2px solid #3498db;outline-offset:4px;}" +
+  ".luogusp-rst-abtn[aria-disabled=true]{opacity:.55;cursor:not-allowed;}" +
   "#luogusp-rst-refresh-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}" +
   ".luogusp-rst-write-notice{margin:.75em 0;padding:.5em .75em;border-inline-start:3px solid currentColor;font-size:.875em;}";
 
@@ -76,14 +73,13 @@ export function rstAvatar(uid) {
   return `https://cdn.luogu.com.cn/upload/usericon/${uid}.png`;
 }
 
-// 保存站 ISO 時間 → 本機 "YYYY-MM-DD HH:mm[:ss]"（對齊洛谷原生 <time> 顯示格式）
-export function rstFmtTime(iso, withSec) {
+// 保存站 ISO 時間 → 本機 "YYYY-MM-DD HH:mm:ss"（對齊洛谷原生 <time> 顯示格式）
+export function rstFmtTime(iso) {
   const ms = Date.parse(iso || "");
   if (!ms) return null;
   const d = new Date(ms);
   const p = (n) => String(n).padStart(2, "0");
-  const base = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-  return withSec ? `${base}:${p(d.getSeconds())}` : base;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 // 官方 userSummary：.cn 介面結果優先，保存站作者快照備援補形

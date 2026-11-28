@@ -10,6 +10,7 @@ import {
 import {
   createRestrictedLoadingGate,
 } from "../src/features/restricted-content/loading-gate.js";
+import { RESTRICTED_ARTICLE_ROUTE } from "../src/features/restricted-content/url-policy.js";
 import { deferred, flushMicrotasks } from "./helpers.js";
 
 const HTML =
@@ -23,8 +24,7 @@ test("Restricted Loading Gate starts synchronously only for enabled candidate ro
     pageAdapter: {
       currentPath: () => path,
       isEnabled: () => enabled,
-      isCandidateRoute: (value) =>
-        /^\/(article|paste)\/[A-Za-z0-9]+\/?$/.test(value),
+      isCandidateRoute: (value) => RESTRICTED_ARTICLE_ROUTE.test(value),
     },
     overlayAdapter: {
       mount: () => {
@@ -46,8 +46,10 @@ test("Restricted Loading Gate starts synchronously only for enabled candidate ro
 
   path = "/problem/P1000";
   assert.equal(gate.start(), false);
-  enabled = false;
   path = "/paste/abc";
+  assert.equal(gate.start(), false);
+  enabled = false;
+  path = "/article/abc";
   assert.equal(gate.start(), false);
   assert.deepEqual(calls, ["mount", "unmount"]);
 });
@@ -152,7 +154,7 @@ function bootFixture(overrides = {}) {
     showUnavailable: (_info, message) => calls.push(["unavailable", message]),
     showFailure: (_info, message) => calls.push(["failure", message]),
     currentPath: () => path,
-    isRestrictedRoute: (value) => /^\/(article|paste)\//.test(value),
+    isRestrictedRoute: (value) => RESTRICTED_ARTICLE_ROUTE.test(value),
     reload: () => calls.push(["reload"]),
   };
   const lifecycle = {

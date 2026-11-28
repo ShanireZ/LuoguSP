@@ -178,7 +178,7 @@ test("runtime dependencies migrate atomically to two first-party compatibility f
 test("restricted document replacement carries its first-paint overlay", () => {
   assert.equal(
     (restrictedFeatureSource.match(/html: columbaHtml\(/g) || []).length,
-    2,
+    1,
   );
   assert.match(restrictedFeatureSource, /bodySuffix: RST_LOADER_HTML/);
   assert.match(
@@ -245,23 +245,24 @@ test("Phase 7 removes temporary compatibility facades and keeps one document com
   assert.equal(runtimeScript.includes("module.exports"), false);
 });
 
-// Source/runtime UI labels, localized metadata and the English README describe
-// the same six features. Check each representation without rewriting release bytes.
+// Check the current descriptors and the installed runtime at its pinned version.
 const SOURCE_LABELS = Object.freeze([
   "题号显示难度颜色",
   "题目悬停显示预览卡",
   "用户名/头像悬停显示预览卡",
   "个人页显示个人介绍",
-  "受限文章与剪贴板解限",
+  "受限文章解限",
   "IDE 模式一键测试所有样例",
 ]);
-const SHIPPED_LABELS = SOURCE_LABELS;
+const SHIPPED_LABELS = releaseVersion === "2.14.11"
+  ? SOURCE_LABELS.map((label) => label === "受限文章解限" ? "受限文章与剪贴板解限" : label)
+  : SOURCE_LABELS;
 const DESCRIPTION_LABELS = Object.freeze([
   "題號顯示難度顏色",
   "題目懸停顯示預覽卡",
   "使用者名稱/頭像懸停顯示預覽卡",
   "個人頁顯示個人介紹",
-  "受限文章與剪貼板解限",
+  "受限文章解限",
   "IDE 模式一鍵測試所有樣例",
 ]);
 
@@ -275,7 +276,7 @@ test("description and README follow the current source feature set", () => {
     "Problem hover previews",
     "User hover previews",
     "Profile introductions",
-    "Restricted articles and pastes",
+    "Restricted articles",
     "IDE sample batch testing",
   ];
   for (const label of readmeLabels)
@@ -312,7 +313,7 @@ test("source feature descriptors keep their shape", () => {
     ["showProblemHoverCards", "题目悬停显示预览卡"],
     ["showUserHoverCards", "用户名/头像悬停显示预览卡"],
     ["showIntro", "个人页显示个人介绍"],
-    ["showRestrictedContent", "受限文章与剪贴板解限"],
+    ["showRestrictedContent", "受限文章解限"],
     ["ideBatchSampleTest", "IDE 模式一键测试所有样例"],
   ]);
   for (const descriptor of descriptors) {

@@ -6,6 +6,7 @@ import {
   LOADER_TEXT_COLOR,
 } from "../features/restricted-content/loader-geometry.js";
 import { createRestrictedLoadingGate } from "../features/restricted-content/loading-gate.js";
+import { RESTRICTED_ARTICLE_ROUTE } from "../features/restricted-content/url-policy.js";
 
 const SHARED_GATE_KEY = "__LUOGUSP_RESTRICTED_LOADING_GATE_V1__";
 
@@ -23,8 +24,7 @@ function createGate() {
           return false;
         }
       },
-      isCandidateRoute: (path) =>
-        /^\/(article|paste)\/[A-Za-z0-9]+\/?$/.test(path),
+      isCandidateRoute: (path) => RESTRICTED_ARTICLE_ROUTE.test(path),
     },
     overlayAdapter: {
       mount: () => {

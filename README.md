@@ -7,8 +7,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文(TW)](README.zh-TW.md) | [日本語](README.ja.md)
 
-A Tampermonkey userscript that enhances Luogu problem pages, profiles, IDE mode,
-articles and pastes.
+A Tampermonkey userscript that enhances Luogu problem pages, profiles, IDE mode
+and articles.
 
 Repository: [GitHub](https://github.com/ShanireZ/LuoguSP) ·
 [CNB mirror](https://cnb.cool/Round1/LuoguSP).
@@ -22,7 +22,7 @@ Repository: [GitHub](https://github.com/ShanireZ/LuoguSP) ·
 - **User hover previews**: extend username/avatar cards with profile information,
   awards and available follow, message, article, report and block actions.
 - **Profile introductions**: display introductions omitted from profile home pages.
-- **Restricted articles and pastes**: retrieve archived content through
+- **Restricted articles**: retrieve archived articles through
   [Luogu Saver](https://www.luogu.me/), with supported article refresh and interaction.
 - **IDE sample batch testing**: run all samples and inspect results, duration,
   memory use and output differences.

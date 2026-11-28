@@ -63,40 +63,27 @@ test("纯数字字符串按数字接受", () => {
 });
 
 // ---- 結構守衛 ----
-// 四個串接點全在 feature.js 的重建/掛載路徑上，行為測試要把整個特性掛進 jsdom 才夠得著，
+// 兩個串接點全在 feature.js 的重建/掛載路徑上，行為測試要把整個特性掛進 jsdom 才夠得著，
 // 而漏接一處的表現是「靜默退回入檔時間」——頁面照常繪製，只是時間是錯的，沒有任何測試會紅。
 // ★ 釘整條表達式，不釘欄位名：只釘 "pickPublishTime" 的話，把判據改回 `live && live.time`
 //   仍然能過（本專案上一次寫假門就是這麼栽的）。
 
-test("文章与剪贴板的重建时间都走 pickPublishTime，回落才是入档时间", () => {
+test("文章重建时间调用 pickPublishTime，回落才是入档时间", () => {
   const source = read("src/features/restricted-content/feature.js");
   assert.match(
     source,
     /time:\s*\n?\s*pickPublishTime\(data, live\) \?\?\s*\n?\s*\(Math\.floor\(new Date\(data\.createdAt\)\.getTime\(\) \/ 1000\) \|\| 0\)/,
     "文章重建的 time 必须先取真实发表时间，取不到才退回入档时间",
   );
-  assert.match(
-    source,
-    /time:\s*\n?\s*pickPublishTime\(data, null\) \?\?\s*\n?\s*\(Math\.floor\(new Date\(data\.createdAt\)\.getTime\(\) \/ 1000\) \|\| 0\)/,
-    "剪贴板重建的 time 同理；剪贴板没有 live 那条路，第二个参数必须是 null",
-  );
 });
 
-test("两处「存档时间」文案的判据与取值同源", () => {
+test("文章「存档时间」文案的判据与取值同源", () => {
   const source = read("src/features/restricted-content/feature.js");
   assert.match(
     source,
     /if \(pickPublishTime\(data, live\) === null\)\s*\n?\s*relabelArchiveTime\(updateBars, "创建时间"\)/,
     "文章：有真实发表时间就不该把文案改成「存档时间」",
   );
-  assert.match(
-    source,
-    /if \(pickPublishTime\(data, null\) === null\) \{\s*\n?\s*const label = pasteTimeLabel\(timeRow\);\s*\n?\s*if \(label\) relabelArchiveTime\(\[timeRow\], label\);\s*\n?\s*\}/,
-    "剪贴板：保存站回填到之后就该显示真实发表时间，不再一律标「存档时间」",
-  );
-  const pasteShow = read("src/features/restricted-content/paste-show.js");
-  assert.match(pasteShow, /发布时间/);
-  assert.match(pasteShow, /发表时间/);
   assert.doesNotMatch(
     source,
     /!\(live && live\.time\)/,

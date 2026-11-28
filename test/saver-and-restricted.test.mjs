@@ -4,11 +4,6 @@ import {
   buildColumbaDocument,
   parseColumbaScaffold,
 } from "../src/features/restricted-content/columba-scaffold.js";
-import {
-  buildPasteShowContext,
-  findPasteChrome,
-  pasteTimeLabel,
-} from "../src/features/restricted-content/paste-show.js";
 import { JSDOM } from "jsdom";
 import {
   createRestrictedPageDetector,
@@ -61,7 +56,7 @@ function columbaScaffoldFixture() {
   ].join("");
 }
 
-test("Columba scaffold parser reads the shell paste.show and article.show share", () => {
+test("Columba scaffold parser reads the shell used for article.show", () => {
   const { document } = new JSDOM().window;
   const parse = (html) => parseColumbaScaffold(html, document, "rank.gu");
   const html = columbaScaffoldFixture();
@@ -83,57 +78,21 @@ test("Columba scaffold parser reads the shell paste.show and article.show share"
   assert.equal(parse(html.replace("token:abc=", "bad token")), null);
 });
 
-test("paste.show context matches the current clipboard page and stays read-only", () => {
-  const ctx = buildPasteShowContext({
-    id: "40hfk7qm",
-    content: "hello",
-    user: { uid: 1, name: "a" },
-    time: 1681960974,
-    viewer: { uid: 7 },
-    now: 1700000000,
-  });
-  assert.equal(ctx.template, "paste.show");
-  assert.equal(ctx.data.canEdit, false);
-  assert.equal(ctx.data.paste.id, "40hfk7qm");
-  assert.equal(ctx.data.paste.data, "hello");
-  assert.equal(ctx.data.paste.public, true);
-  assert.equal(ctx.data.paste.time, 1681960974);
-  assert.equal("expireTime" in ctx.data.paste, false);
-  assert.equal(ctx.user.uid, 7);
+test("Columba document contains the article context and native mount", () => {
+  const context = { template: "article.show", user: { uid: 7 } };
   const html = buildColumbaDocument({
-    title: "云剪贴板 - 洛谷",
+    title: "Archived article - 洛谷专栏",
     csrf: "token:abc=",
-    contextJson: JSON.stringify(ctx).replace(/</g, "\\u003C"),
+    contextJson: JSON.stringify(context),
     scripts: ["https://fecdn.luogu.com.cn/columba/loader.js"],
     cssLinks: ["https://fecdn.luogu.com.cn/columba/loader.css"],
     themeJson: "null",
     extraCss: "",
     bodySuffix: "",
   });
-  assert.match(html, /"template":"paste.show"/);
-  assert.match(html, /<div id="app">/);
-  assert.doesNotMatch(html, /_feInjection|PasteShow/);
-});
-
-test("paste chrome anchors the current meta row, not the retired lfe card", () => {
-  const dom = new JSDOM(`<!doctype html><body>
-    <div class="card"><div class="content-card-top"><div class="author">
-      <div class="lfe-caption">发表时间: 2021-05-12 22:20</div>
-    </div></div></div>
-    <div class="paste-show-card"><div class="meta-row">
-      <div class="meta-left">
-        <span>作者 <a>someone</a></span>
-        <span id="time">发布时间 <time title="full">2023-04-19 23:22</time></span>
-      </div>
-    </div></div>
-  </body>`);
-  const chrome = findPasteChrome(dom.window.document);
-  assert.equal(chrome.actionsHost.className, "meta-row");
-  assert.equal(chrome.timeRow.id, "time");
-  assert.equal(pasteTimeLabel(chrome.timeRow), "发布时间");
-  assert.equal(chrome.actionsHost.classList.contains("content-card-top"), false);
-  assert.equal(pasteTimeLabel({ textContent: "发表时间: 2021" }), "发表时间");
-  assert.equal(pasteTimeLabel({ textContent: "存档时间 2021" }), null);
+  const { document } = new JSDOM(html).window;
+  assert.deepEqual(JSON.parse(document.getElementById("lentille-context").textContent), context);
+  assert.ok(document.getElementById("app"));
 });
 
 test("Saver transport separates HTTP, malformed JSON and business responses", async () => {
@@ -217,14 +176,14 @@ test("Saver transport distinguishes caller Abort from timeout", async () => {
 
 test("Saver protocol treats only business 404 as missing", () => {
   const protocol = createSaverProtocol();
-  const data = { id: "abc", content: "Archived paste" };
-  assert.deepEqual(protocol.classifyLookup({ code: 200, data }, "paste", "abc"), {
+  const data = { id: "abc", title: "Archived article", content: "Archived text" };
+  assert.deepEqual(protocol.classifyLookup({ code: 200, data }, "article", "abc"), {
     kind: "archived",
     data,
   });
-  assert.equal(protocol.classifyLookup({ code: 200, data }, "article", "abc").category, "invariant");
-  assert.equal(protocol.classifyLookup({ code: 200, data }, "paste", "xyz").category, "invariant");
-  assert.equal(protocol.classifyLookup({ code: 200, data: { id: "abc" } }, "paste", "abc").category, "invariant");
+  assert.equal(protocol.classifyLookup({ code: 200, data }, "article", "xyz").category, "invariant");
+  assert.equal(protocol.classifyLookup({ code: 200, data: { id: "abc", content: "Text" } }, "article", "abc").category, "invariant");
+  assert.equal(protocol.classifyLookup({ code: 200, data: { id: "abc", content: "Text" } }, "paste", "abc").category, "invariant");
   assert.deepEqual(protocol.classifyLookup({ code: 404 }), {
     kind: "missing",
   });
@@ -271,7 +230,7 @@ test("Saver Workflow does not poll after create failure or retry a timed-out POS
     clock: clock.adapter(),
   });
 
-  const failed = await businessFailure.ensureArchived("paste", "abc");
+  const failed = await businessFailure.ensureArchived("article", "abc");
   assert.equal(failed.kind, "unavailable");
   assert.equal(failed.stage, "create");
   assert.equal(posts, 1);
@@ -290,7 +249,7 @@ test("Saver Workflow does not poll after create failure or retry a timed-out POS
     },
     clock: clock.adapter(),
   });
-  const unknown = await timedOut.ensureArchived("paste", "def");
+  const unknown = await timedOut.ensureArchived("article", "def");
   assert.equal(unknown.kind, "unknown");
   assert.equal(unknown.stage, "create");
   assert.equal(posts, 2);
@@ -305,7 +264,7 @@ test("Saver Workflow does not poll after create failure or retry a timed-out POS
     },
     clock: clock.adapter(),
   });
-  const cancelled = await cancelledPost.ensureArchived("paste", "ghi");
+  const cancelled = await cancelledPost.ensureArchived("article", "ghi");
   assert.equal(cancelled.kind, "unavailable");
   assert.equal(cancelled.category, "cancelled");
   assert.equal(cancelled.stage, "create");
@@ -395,7 +354,7 @@ test("Saver Workflow stops polling on explicit business error and cancels timers
     },
     clock: clock.adapter(),
   });
-  const cancelled = pending.ensureArchived("paste", "abc");
+  const cancelled = pending.ensureArchived("article", "abc");
   await flushMicrotasks();
   assert.equal(clock.timers.size, 2);
   pending.dispose();
@@ -420,14 +379,14 @@ test("Saver Workflow times out despite a late response from an aborted poll", as
     clock: clock.adapter(),
   });
 
-  const result = workflow.ensureArchived("paste", "abc");
+  const result = workflow.ensureArchived("article", "abc");
   await flushMicrotasks();
   await clock.advance(44999);
   assert.equal(querySignal.aborted, false);
   await clock.advance(1);
   assert.equal(querySignal.aborted, true);
   assert.equal((await result).category, "timeout");
-  response.resolve({ code: 200, data: { id: "abc", content: "Late result" } });
+  response.resolve({ code: 200, data: { id: "abc", title: "Article", content: "Late result" } });
   await clock.advance(45000);
   assert.equal(gets, 2);
   assert.equal(clock.timers.size, 0);
@@ -497,13 +456,24 @@ test("Saver Workflow manual refresh locks only on business success", async () =>
     },
   ]);
 
-  requests.length = 0;
-  replies.push({ code: 202 });
-  await workflow.requestRefresh("paste", "def");
-  assert.deepEqual(requests[0], {
-    path: "/workflow/create/template/paste-save-pipeline",
-    body: { targetId: "def" },
+});
+
+test("Saver Workflow rejects clipboard targets before dispatch", async () => {
+  const requests = [];
+  const workflow = createSaverWorkflow({
+    transport: {
+      get: async (path) => { requests.push(path); return { code: 404 }; },
+      post: async (path) => { requests.push(path); return { code: 400 }; },
+    },
+    clock: new FakeClock().adapter(),
   });
+  for (const invoke of [workflow.lookup, workflow.ensureArchived, workflow.requestRefresh]) {
+    const result = await invoke("paste", "abc");
+    assert.equal(result.category, "invariant");
+  }
+  assert.equal((await workflow.loadComments("../../paste/query/abc")).category, "invariant");
+  assert.equal((await workflow.refreshComments("../../paste/abc")).category, "invariant");
+  assert.deepEqual(requests, []);
 });
 
 test("restricted original URL policy discards untrusted input", () => {
@@ -514,7 +484,7 @@ test("restricted original URL policy discards untrusted input", () => {
   );
   assert.throws(() => policy.originalUrl("problem", "P1000"), TypeError);
   assert.throws(() => policy.originalUrl("article", "../abc"), TypeError);
-  assert.throws(() => policy.originalUrl("paste", ""), TypeError);
+  assert.throws(() => policy.originalUrl("paste", "abc"), TypeError);
 });
 
 test("restricted page detection requires all three anchors and canonicalizes output", () => {
@@ -545,6 +515,9 @@ test("restricted page detection requires all three anchors and canonicalizes out
   state.path = "/article/ab";
   assert.equal(detector.detect(), null);
   state.path = "/problem/P1000";
+  assert.equal(detector.detect(), null);
+  state.path = "/paste/abc";
+  state.target = "https://www.luogu.com/paste/abc";
   assert.equal(detector.detect(), null);
 });
 

@@ -12,9 +12,11 @@ Implementation lives in src/features/restricted-content/. Treat archive data and
 same-origin Luogu interaction as separate sources. Archived read access does not
 establish the current account's privileges or personal state.
 
-- Article and paste queries use the configured Saver transport. Public counts can
+- The loading gate, restricted-page detection and Saver workflows are limited to
+  articles. Luogu handles its cloud clipboard pages directly. [Luogu's notice on automated retrieval](https://www.luogu.com.cn/discuss/1437943)
+- Article queries use the configured Saver transport. Public counts can
   be archived snapshots rather than current values.
-- The archive ID and payload shape must match the requested article or paste
+- The archive ID and payload shape must match the requested article
   before the document is rebuilt.
 - Saver comments are optional. Ignore unavailable comment data or an explicit
   mismatch with the article. Skip malformed rows and keep the first usable
@@ -67,14 +69,14 @@ establish the current account's privileges or personal state.
   The deadline and route disposal both cancel in-flight polling.
 - Each native scaffold, author, and article-list request has a 15-second
   timeout through response body consumption. Leaving the route cancels pending
-  preparation. Article and paste rebuilds try `/ranking` before `/discuss`.
+  preparation. Article rebuilds try `/ranking` before `/discuss`.
   Each scaffold must return HTTP 200 with `text/html` at the exact requested
   same-origin URL. Redirects are refused. The inert parser checks the native
   mount, route-specific context, CSRF token, theme when present and Columba
   resources in the head. The rebuilt bootstrap sets a local startup time and
   copies validated configuration and tag versions as data. The native loader
   uses its default configuration and tag routes.
-- The overlay clears when the native article or paste content mounts.
+- The overlay clears when the native article content mounts.
   Its status follows the Saver lookup, archive wait and native page
   preparation. The indicator is static when reduced motion is set.
   Time labels and action bars can appear later. If native startup has
@@ -83,10 +85,7 @@ establish the current account's privileges or personal state.
 - The rebuilt viewport permits zoom. Article archive actions use a
   keyboard-focusable update button and original-page link. Refresh
   progress is announced while focus stays on the user's control.
-- Keep archived paste fallback read-only; do not invent interaction controls.
 
-The examined protocol baseline includes the
-[Luogu Saver article router](https://github.com/laikit-dev/luogu-saver/blob/898f230b31db6f817d9d0bbcfcc848505eca759c/packages/backend/src/routers/article.router.ts)
-and [paste router](https://github.com/laikit-dev/luogu-saver/blob/898f230b31db6f817d9d0bbcfcc848505eca759c/packages/backend/src/routers/paste.router.ts).
-These sources identify an examined revision, not a live-service guarantee.
+The examined protocol baseline is a pinned revision of the
+[Luogu Saver article router](https://github.com/laikit-dev/luogu-saver/blob/898f230b31db6f817d9d0bbcfcc848505eca759c/packages/backend/src/routers/article.router.ts).
 Validate response shapes and add regression fixtures for compatibility fixes.

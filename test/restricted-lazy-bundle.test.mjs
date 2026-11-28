@@ -8,7 +8,7 @@ import { createRestrictedContentFeature } from "../src/features/restricted-conte
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => readFileSync(resolve(root, relative), "utf8");
 
-// 「顯示受限文章與剪貼板」原本是啟動包裡最大的一塊（實測 44506 B，佔 121348 B 的 37%），
+// 受限內容原本是啟動包裡最大的一塊（實測 44506 B，佔 121348 B 的 37%），
 // 卻只在洛谷「安全訪問中心」攔截頁上才用得到，把所有人的每次頁面載入都拖慢了。
 // 拆分後啟動包 83321 B（預算 120000，餘量 36679），重機械 44291 B / gzip 16236 B 按需拉。
 
@@ -60,7 +60,7 @@ test("功能描述符不加载重机械就能给设置页用", () => {
   const { feature, calls } = harness();
   assert.equal(feature.id, "restricted-document");
   assert.equal(feature.key, "showRestrictedContent");
-  assert.equal(feature.label, "受限文章与剪贴板解限");
+  assert.equal(feature.label, "受限文章解限");
   assert.equal(feature.storageKey, "LuoguSP.showRestrictedContent");
   assert.equal(calls.load, 0);
 });
@@ -70,6 +70,7 @@ test("不是拦截页时一个字节都不拉", async () => {
   for (const page of [
     { title: "首页 - 洛谷" }, // 標題不匹配
     { path: "/problem/P1001" }, // 路由不匹配
+    { path: "/paste/fixture", target: "/paste/fixture" },
     { target: "https://www.luogu.com/article/别的文章" }, // pre#url 指向別處
   ]) {
     const { feature, calls } = harness({ page });
@@ -203,9 +204,9 @@ test("构建脚本把块写进 manifest.optionalBundles 与 files，并注入 de
 });
 
 // ★ canary.10 真機迴歸：早期載入層在 document-start 就用
-// `body>*{visibility:hidden}` 遮住了**所有** /article/*、/paste/* 頁面，
+// `body>*{visibility:hidden}` 遮住了**所有** /article/* 頁面，
 // 舊程式碼由 document-boot 在探測失敗時釋放。薄殼提前 return 卻忘了釋放，
-// 結果每一個正常文章/剪貼簿頁面都被永久遮成空白。
+// 結果每一個正常文章頁面都被永久遮成空白。
 test("不是拦截页时必须放掉早期加载层，否则正常文章页会一直空白", async () => {
   let released = 0;
   const gate = { start: () => {}, release: () => void (released += 1) };

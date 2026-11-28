@@ -72,9 +72,8 @@ export function createSaverProtocol() {
   const classifyLookup = (payload, type, id) => {
     if (payload?.code === 200) {
       const data = payload.data;
-      const matchesType = type === "article" ? typeof data?.title === "string" :
-        type === "paste" && data?.title === undefined;
-      if (matchesId(data?.id, id) && matchesType && typeof data.content === "string")
+      if (type === "article" && matchesId(data?.id, id) &&
+          typeof data.title === "string" && typeof data.content === "string")
         return { kind: "archived", data };
       return {
         kind: "unavailable",
