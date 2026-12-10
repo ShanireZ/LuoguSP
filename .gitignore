@@ -8,7 +8,6 @@
 /.local/
 /.scratch/
 /handoff/
-/vardata/
 /credentials/
 /.env
 /.env.*
